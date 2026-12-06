@@ -1415,9 +1415,9 @@
     // --- 啟動初始化 ---
     function init() {
       loadLikedTickets();
-
-      const savedUrl = (localStorage.getItem(STORAGE_KEY_GAS_URL) || 'https://script.google.com/macros/s/AKfycbzuH7VEdrlZyf-bQTPMWJ6LxqJGa0z3vILCzlXpcFcjYOuyN3eVTI6-wfs2gxHtvhWrTQ/exec';
-      const savedMode = localStorage.getItem(STORAGE_KEY_MODE) || 'live';
+      
+      const savedUrl = 'https://script.google.com/macros/s/AKfycbzuH7VEdrlZyf-bQTPMWJ6LxqJGa0z3vILCzlXpcFcjYOuyN3eVTI6-wfs2gxHtvhWrTQ/exec';
+      const savedMode = 'live';
       localStorage.setItem(STORAGE_KEY_GAS_URL, savedUrl);
       localStorage.setItem(STORAGE_KEY_MODE, savedMode);
 
