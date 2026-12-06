@@ -313,7 +313,7 @@
   </main>
 
   <!-- ==================== 底部可收合：開發者 / GAS 連線設定面板 ==================== -->
-  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-10 pt-4">
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-10 pt-4" style="display: none;">
     <details id="devPanel" class="bg-white rounded-2xl border border-[#E3DAC8] shadow-sm overflow-hidden">
       <summary class="px-5 py-4 font-bold text-sm text-stone-700 cursor-pointer select-none flex items-center justify-between hover:bg-ricepaper/70 transition">
         <span class="flex items-center gap-2">
@@ -1416,8 +1416,8 @@
     function init() {
       loadLikedTickets();
 
-      const savedUrl = (localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
-      const savedMode = localStorage.getItem(STORAGE_KEY_MODE);
+      const savedUrl = (localStorage.getItem(STORAGE_KEY_GAS_URL) || 'https://script.google.com/macros/s/https://script.google.com/macros/s/AKfycbzuH7VEdrlZyf-bQTPMWJ6LxqJGa0z3vILCzlXpcFcjYOuyN3eVTI6-wfs2gxHtvhWrTQ/exec';
+      const savedMode = localStorage.getItem(STORAGE_KEY_MODE) || 'live';
 
       state.gasUrl = savedUrl;
       els.gasUrlInput.value = savedUrl;
