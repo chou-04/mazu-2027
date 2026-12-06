@@ -520,13 +520,14 @@
     };
 
     // --- 初始化 ---
-    function init() {
-      const savedUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) ||'https://script.google.com/macros/s/https://script.google.com/macros/s/AKfycbzuH7VEdrlZyf-bQTPMWJ6LxqJGa0z3vILCzlXpcFcjYOuyN3eVTI6-wfs2gxHtvhWrTQ/exec';
-      els.gasUrlInput.value = savedUrl;
-      updateModeUI();
-      updateLocalSeqDisplay();
-      bindEvents();
-    }
+   function init() {
+  const savedUrl = 'https://script.google.com/macros/s/AKfycbzuH7VEdrlZyf-bQTPMWJ6LxqJGa0z3vILCzlXpcFcjYOuyN3eVTI6-wfs2gxHtvhWrTQ/exec';
+  localStorage.setItem(STORAGE_KEY_GAS_URL, savedUrl);
+  els.gasUrlInput.value = savedUrl;
+  updateModeUI();
+  updateLocalSeqDisplay();
+  bindEvents();
+}
 
     // --- 工具函式：顯示頁面頂部訊息列（取代原生 alert） ---
     let toastTimer = null;
