@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2027 苑裡天后駕稻｜稻田裡的變色龍・圖鑑相片牆</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入繁體中文字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    // 主題色票設定：苑裡稻田綠、收成金、廟宇喜慶紅、米紙暖白
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paddy: {
+              dark: '#2E5A27',
+              DEFAULT: '#3E7B35',
+              light: '#EBF3E8'
+            },
+            harvest: {
+              dark: '#B37D0E',
+              DEFAULT: '#D49A1A',
+              light: '#F3C23C',
+              soft: '#FDF6E3'
+            },
+            temple: {
+              DEFAULT: '#C83E37',
+              dark: '#A52E28',
+              soft: '#FDECEB'
+            },
+            ricepaper: '#FAF7F0'
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 基礎背景與滾動優化 */
+    body {
+      background-color: #FAF7F0;
+      color: #1F291E;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 隱藏橫向分類捲軸但保留流暢滑動 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 圖片載入淡入效果 */
+    .img-fade {
+      opacity: 0;
+      transition: opacity 0.35s ease-out, transform 0.35s ease-out;
+    }
+    .img-fade.loaded {
+      opacity: 1;
+    }
+
+    /* 按讚彈跳動畫 */
+    @keyframes likeBounce {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.26); }
+      65% { transform: scale(0.92); }
+      100% { transform: scale(1); }
+    }
+    .animate-like-bounce {
+      animation: likeBounce 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 卡片與彈窗進場動畫 */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card-enter {
+      animation: fadeSlideUp 0.32s ease-out both;
+    }
+
+    /* 骨架屏閃爍 */
+    @keyframes shimmer {
+      0% { background-position: -400px 0; }
+      100% { background-position: 400px 0; }
+    }
+    .skeleton-box {
+      background: linear-gradient(90deg, #EFEAE0 25%, #F8F5EE 50%, #EFEAE0 75%);
+      background-size: 800px 100%;
+      animation: shimmer 1.4s infinite linear;
+    }
+
+    /* 燈箱放大檢視切換 */
+    .lightbox-zoomed {
+      transform: scale(1.75);
+      cursor: zoom-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- ==================== 頂部視覺頁首與即時儀表板 ==================== -->
+  <header class="bg-gradient-to-br from-paddy-dark via-paddy-dark to-paddy text-white relative overflow-hidden shadow-md">
+    <!-- 背景幾何稻穗感裝飾 -->
+    <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-harvest-light opacity-15 pointer-events-none"></div>
+    <div class="absolute left-1/4 -bottom-16 w-48 h-48 rounded-full bg-white opacity-10 pointer-events-none"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-7 relative z-10">
+      <!-- 頂部標籤與模式控制列 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-harvest/25 text-harvest-light border border-harvest-light/40 tracking-wide">
+          <span>🌾</span>
+          <span>2027 苑裡鎮農會 × 天后駕稻</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- 模式狀態徽章 -->
+          <span id="modeBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/15 text-white border border-white/25">
+            <span id="modeDot" class="w-2 h-2 rounded-full bg-harvest-light animate-pulse"></span>
+            <span id="modeBadgeText">測試模式</span>
+          </span>
+
+          <!-- 快速重新整理按鈕 -->
+          <button type="button" id="refreshBtn"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 transition cursor-pointer">
+            <svg id="refreshIcon" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>重新整理</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 主標題與副標題 -->
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div>
+          <p class="text-xs sm:text-sm font-bold text-harvest-light tracking-[0.18em] mb-1">2027 苑裡天后駕稻</p>
+          <h1 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-black tracking-wide leading-tight">
+            稻田裡的變色龍・圖鑑相片牆
+          </h1>
+          <p class="text-xs sm:text-sm text-white/85 mt-1.5">
+            考驗你的千里眼！點開照片放大找小人，幫最神的偽裝按個「神眼讚」吧！
+          </p>
+        </div>
+
+        <!-- 即時狀態數據膠囊 -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- 現場剩餘立體小人（金紅亮點） -->
+          <div class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-temple to-[#D84B3E] border border-harvest-light/70 shadow-md">
+            <span class="text-lg leading-none">🎁</span>
+            <div class="leading-tight">
+              <span class="text-[11px] text-harvest-light font-bold block">全區尋寶即時看板</span>
+              <span class="text-sm font-black text-white">
+                現場剩餘立體小人：<span id="remainingFiguresCount" class="text-harvest-light text-base font-mono">--</span> 隻
+              </span>
+            </div>
+          </div>
+
+          <!-- 已收錄作品數 -->
+          <div class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25">
+            <span class="text-lg leading-none">🖼️</span>
+            <div class="leading-tight">
+              <span class="text-[11px] text-white/75 font-medium block">變色龍圖鑑</span>
+              <span class="text-sm font-black text-white">
+                已收錄作品：<span id="totalWorksCount" class="text-harvest-light text-base font-mono">0</span> 件
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 固定浮動提示 Toast（取代原生 alert） ==================== -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none transition-all duration-300 opacity-0 -translate-y-3">
+    <div id="toastInner" class="px-4 py-3 rounded-2xl shadow-xl border text-sm font-bold flex items-center gap-2.5 backdrop-blur-md">
+      <span id="toastIcon" class="text-base shrink-0">👁️</span>
+      <span id="toastText" class="leading-snug"></span>
+    </div>
+  </div>
+
+  <!-- ==================== 搜尋、排序與地點篩選控制列 ==================== -->
+  <section class="sticky top-0 z-30 bg-ricepaper/95 backdrop-blur-md border-b border-[#E7DFCE] shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 space-y-3">
+
+      <!-- 第一排：搜尋欄 + 排序分段按鈕 -->
+      <div class="flex flex-col sm:flex-row gap-2.5 sm:items-center sm:justify-between">
+        <!-- 搜尋輸入框 -->
+        <div class="relative flex-1 max-w-md">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input type="text" id="searchInput"
+            placeholder="搜尋遊客暱稱或編號（如 MZ-0001）..."
+            class="w-full h-11 pl-10 pr-9 rounded-xl bg-white border border-[#DED5C3] text-sm font-medium text-stone-800 placeholder-stone-400 focus:border-paddy focus:ring-2 focus:ring-paddy/20 outline-none transition" />
+          <button type="button" id="clearSearchBtn" aria-label="清除搜尋"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-stone-200 hover:bg-stone-300 text-stone-600 text-xs font-bold flex items-center justify-center transition">
+            ✕
+          </button>
+        </div>
+
+        <!-- 排序分段切換按鈕 -->
+        <div class="inline-flex p-1 rounded-xl bg-[#EDE6D7] border border-[#E1D8C5] self-start sm:self-auto shrink-0" role="group" aria-label="排序方式">
+          <button type="button" id="sortNewestBtn" data-sort="newest"
+            class="sort-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-paddy-dark text-white shadow-sm">
+            <span>🕒</span>
+            <span>最新上傳</span>
+          </button>
+          <button type="button" id="sortPopularBtn" data-sort="popular"
+            class="sort-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-stone-600 hover:text-paddy-dark">
+            <span>👑</span>
+            <span>神眼人氣王</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 第二排：可橫向滑動的地點篩選膠囊 -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="locationFilterBar" aria-label="地點篩選">
+        <!-- 由 JS 動態渲染「全部區域」＋預設 5 區＋正式資料額外區域 -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 主相片牆內容區 ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- 連線錯誤提示區塊（Live Mode 失敗時顯示） -->
+    <div id="errorBox" class="hidden mb-6 bg-temple-soft border border-temple/30 rounded-2xl p-5 text-temple-dark shadow-sm">
+      <div class="flex items-start gap-3">
+        <span class="text-2xl leading-none">⚠️</span>
+        <div class="flex-1 space-y-2">
+          <h3 class="font-bold text-base">無法載入 Google Apps Script 正式資料</h3>
+          <p id="errorBoxMessage" class="text-sm text-stone-700 leading-relaxed"></p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" id="retryLiveBtn"
+              class="px-4 py-2 rounded-xl bg-temple text-white text-xs font-bold hover:bg-temple-dark active:scale-95 transition">
+              🔄 重新嘗試連線
+            </button>
+            <button type="button" id="fallbackDemoBtn"
+              class="px-4 py-2 rounded-xl bg-white text-stone-700 border border-stone-300 text-xs font-bold hover:bg-stone-50 active:scale-95 transition">
+              切回測試模式預覽
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 篩選結果摘要列 -->
+    <div id="filterSummaryBar" class="hidden flex items-center justify-between text-xs sm:text-sm text-stone-500 mb-4">
+      <span id="filterSummaryText"></span>
+      <button type="button" id="resetFiltersBtn" class="text-paddy-dark font-bold hover:underline">
+        重設篩選條件
+      </button>
+    </div>
+
+    <!-- 載入中骨架屏 -->
+    <div id="loadingSkeleton" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+      <!-- 產生 4 張骨架卡片 -->
+      <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-[#EBE4D6] p-3 space-y-3">
+        <div class="aspect-[4/3] rounded-xl skeleton-box"></div>
+        <div class="h-4 w-2/3 rounded skeleton-box"></div>
+        <div class="h-3 w-full rounded skeleton-box"></div>
+        <div class="h-9 w-full rounded-xl skeleton-box"></div>
+      </div>
+      <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-[#EBE4D6] p-3 space-y-3">
+        <div class="aspect-[4/3] rounded-xl skeleton-box"></div>
+        <div class="h-4 w-1/2 rounded skeleton-box"></div>
+        <div class="h-3 w-5/6 rounded skeleton-box"></div>
+        <div class="h-9 w-full rounded-xl skeleton-box"></div>
+      </div>
+      <div class="hidden lg:block bg-white rounded-2xl overflow-hidden shadow-sm border border-[#EBE4D6] p-3 space-y-3">
+        <div class="aspect-[4/3] rounded-xl skeleton-box"></div>
+        <div class="h-4 w-2/3 rounded skeleton-box"></div>
+        <div class="h-3 w-full rounded skeleton-box"></div>
+        <div class="h-9 w-full rounded-xl skeleton-box"></div>
+      </div>
+      <div class="hidden xl:block bg-white rounded-2xl overflow-hidden shadow-sm border border-[#EBE4D6] p-3 space-y-3">
+        <div class="aspect-[4/3] rounded-xl skeleton-box"></div>
+        <div class="h-4 w-1/2 rounded skeleton-box"></div>
+        <div class="h-3 w-4/5 rounded skeleton-box"></div>
+        <div class="h-9 w-full rounded-xl skeleton-box"></div>
+      </div>
+    </div>
+
+    <!-- 相片卡片網格（1 欄手機 / 2 欄大手機平板 / 3-4 欄桌機） -->
+    <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+      <!-- 由 JS 動態渲染卡片 -->
+    </div>
+
+    <!-- 空狀態畫面 -->
+    <div id="emptyState" class="hidden py-16 text-center bg-white rounded-3xl border border-[#EAE2D2] shadow-sm px-6">
+      <div class="text-5xl mb-3">🦎</div>
+      <h3 class="font-serif text-xl font-black text-paddy-dark mb-1.5">找不到符合條件的變色龍作品</h3>
+      <p class="text-sm text-stone-500 max-w-sm mx-auto mb-5">
+        牠可能偽裝得太完美了！試試切換其他打卡區域，或清除搜尋關鍵字看看。
+      </p>
+      <button type="button" id="emptyResetBtn"
+        class="px-5 py-2.5 rounded-xl bg-paddy-dark hover:bg-paddy text-white text-sm font-bold shadow transition active:scale-95">
+        顯示全部作品
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== 底部可收合：開發者 / GAS 連線設定面板 ==================== -->
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-10 pt-4">
+    <details id="devPanel" class="bg-white rounded-2xl border border-[#E3DAC8] shadow-sm overflow-hidden">
+      <summary class="px-5 py-4 font-bold text-sm text-stone-700 cursor-pointer select-none flex items-center justify-between hover:bg-ricepaper/70 transition">
+        <span class="flex items-center gap-2">
+          <span>🛠️</span>
+          <span>開發者設定 / Google Apps Script 正式連線面板</span>
+        </span>
+        <span class="text-xs font-medium text-stone-400">點擊展開設定</span>
+      </summary>
+
+      <div class="px-5 pb-5 pt-3 border-t border-[#EEE8DC] space-y-4 text-sm">
+        <!-- 模式切換開關 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-ricepaper p-3.5 rounded-xl border border-[#E8E0CF]">
+          <div>
+            <p class="font-bold text-stone-800">資料來源模式切換</p>
+            <p class="text-xs text-stone-500 mt-0.5">測試模式內建 6 組苑裡媽祖範例作品；正式連線將即時讀取你的 Google 試算表。</p>
+          </div>
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <span id="switchLabelDemo" class="text-xs font-bold text-paddy-dark">測試模式</span>
+            <div class="relative">
+              <input type="checkbox" id="liveModeToggle" class="sr-only peer" />
+              <div class="w-12 h-6 bg-stone-300 rounded-full peer peer-checked:bg-paddy-dark transition-colors"></div>
+              <div class="absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform peer-checked:translate-x-6"></div>
+            </div>
+            <span id="switchLabelLive" class="text-xs font-bold text-stone-400">正式連線</span>
+          </label>
+        </div>
+
+        <!-- GAS Web App URL 輸入欄 -->
+        <div class="space-y-2">
+          <label for="gasUrlInput" class="block font-bold text-stone-700">
+            Google Apps Script 網頁應用程式網址（結尾須為 <code class="px-1.5 py-0.5 bg-stone-100 rounded text-temple font-mono text-xs">/exec</code>）
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input type="url" id="gasUrlInput"
+              placeholder="https://script.google.com/macros/s/你的部署ID/exec"
+              class="flex-1 h-11 px-3.5 rounded-xl border border-stone-300 bg-stone-50 focus:bg-white focus:border-paddy focus:ring-2 focus:ring-paddy/20 outline-none text-sm font-mono transition" />
+            <button type="button" id="saveAndLoadLiveBtn"
+              class="h-11 px-5 rounded-xl bg-paddy-dark hover:bg-paddy active:scale-[0.99] text-white font-bold text-sm shadow-sm transition shrink-0">
+              儲存並載入正式資料
+            </button>
+          </div>
+          <p class="text-xs text-stone-500">
+            💡 網址與模式設定會自動儲存在本機瀏覽器（與「拍照打卡頁」共用同一組 GAS 網址），重新整理後不會遺失。
+          </p>
+        </div>
+
+        <!-- 小工具列：清除本機按讚紀錄（方便測試） -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-stone-100 text-xs text-stone-500">
+          <span id="likedCountHint">本機已按讚作品數：0 筆</span>
+          <button type="button" id="clearLikesBtn"
+            class="px-3 py-1.5 rounded-lg border border-stone-300 text-stone-600 hover:bg-stone-100 font-bold transition">
+            清除本機按讚紀錄（測試用）
+          </button>
+        </div>
+      </div>
+    </details>
+
+    <p class="text-center text-xs text-stone-400 mt-5">
+      2027 苑裡鎮農會《天后駕稻》・稻田裡的變色龍線上圖鑑相片牆
+    </p>
+  </footer>
+
+  <!-- ==================== 燈箱放大檢視 Modal ==================== -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="lightboxNickname">
+    <div id="lightboxCard" class="relative w-full max-w-3xl max-h-[92vh] bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col">
+
+      <!-- 頂部編號與關閉按鈕 -->
+      <div class="flex items-center justify-between px-4 sm:px-5 py-3 bg-paddy-dark text-white shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="lightboxTicketNo" class="font-mono text-xs sm:text-sm font-black px-2.5 py-1 rounded-lg bg-harvest text-white tracking-wider">MZ-0001</span>
+          <span id="lightboxLocation" class="text-xs sm:text-sm font-bold text-harvest-light truncate">彩繪稻田圖</span>
+        </div>
+        <button type="button" id="closeLightboxBtn" aria-label="關閉放大視窗"
+          class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 text-white font-bold flex items-center justify-center transition shrink-0 cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <!-- 可縮放的高解析圖片檢視區 -->
+      <div id="lightboxImgWrapper" class="relative bg-stone-900 flex-1 min-h-[240px] max-h-[56vh] overflow-auto flex items-center justify-center">
+        <img id="lightboxImg" src="" alt="放大檢視作品"
+          class="max-w-full max-h-[56vh] object-contain transition-transform duration-300 cursor-zoom-in select-none" />
+        <button type="button" id="toggleZoomBtn"
+          class="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-black/65 hover:bg-black/80 text-white text-xs font-bold backdrop-blur-sm border border-white/20 transition">
+          🔍 點擊放大找小人
+        </button>
+      </div>
+
+      <!-- 底部作品詳情與同步按讚列 -->
+      <div class="p-4 sm:p-5 bg-white space-y-3 shrink-0">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h2 id="lightboxNickname" class="text-lg font-black text-paddy-dark truncate">--</h2>
+            <p id="lightboxTimestamp" class="text-xs text-stone-400 mt-0.5">--</p>
+          </div>
+          <!-- 燈箱內同步神眼讚按鈕 -->
+          <button type="button" id="lightboxLikeBtn"
+            class="px-4 py-2.5 rounded-2xl font-bold text-sm flex items-center gap-1.5 transition active:scale-95 shrink-0 cursor-pointer">
+            <span>👁️</span>
+            <span id="lightboxLikeLabel">神眼讚</span>
+            <span id="lightboxLikeCount" class="font-mono font-black ml-0.5">0</span>
+          </button>
+        </div>
+
+        <div id="lightboxMessageBox" class="bg-ricepaper rounded-xl p-3 border border-[#E9E1CF] text-sm text-stone-700 leading-relaxed">
+          <span class="text-[11px] font-bold text-harvest-dark block mb-0.5">🙏 家鄉與給媽祖的話</span>
+          <p id="lightboxMessage"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 2027 苑裡天后駕稻《稻田裡的變色龍》圖鑑相片牆核心邏輯
+     * 支援：測試模式（內建 6 幅精緻 SVG 彩繪插畫）與 Google Apps Script 正式連線
+     * =========================================================================
+     */
+
+    // --- localStorage 鍵名（與拍照打卡頁共用 GAS URL） ---
+    const STORAGE_KEY_GAS_URL = 'mazu_2027_gas_url';
+    const STORAGE_KEY_MODE = 'mazu_2027_gallery_mode';       // 'demo' | 'live'
+    const STORAGE_KEY_LIKED = 'mazu_2027_liked_tickets';     // JSON array of ticket_no
+
+    // --- 預設地點篩選順序 ---
+    const PRESET_LOCATIONS = [
+      '彩繪稻田圖',
+      '海線媽祖駐駕圖',
+      '愛情果園農產圖',
+      '苑裡藺草市集圖',
+      '立體小人偶'
+    ];
+
+    // --- 應用程式全域狀態 ---
+    const state = {
+      mode: 'demo',               // 'demo' 或 'live'
+      gasUrl: '',
+      remainingFigures: 18,
+      submissions: [],            // 目前載入的全部作品
+      likedTickets: new Set(),    // 本機已按讚的 ticket_no
+      activeLocation: 'ALL',      // 目前篩選地點
+      sortBy: 'newest',           // 'newest' | 'popular'
+      searchQuery: '',
+      lightboxTicketNo: null,
+      isLightboxZoomed: false,
+      isLoading: false
+    };
+
+    // --- 工具：將 SVG 字串轉為非 Base64 的 UTF-8 Data URI ---
+    function svgToDataUri(svgString) {
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString.trim());
+    }
+
+    // --- 圖片載入失敗時的優雅替代佔位圖 ---
+    const FALLBACK_IMAGE_URI = svgToDataUri(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
+        <rect width="600" height="450" fill="#EFE9DC"/>
+        <rect x="24" y="24" width="552" height="402" rx="20" fill="#FAF7F0" stroke="#D49A1A" stroke-width="3" stroke-dasharray="10 8"/>
+        <text x="300" y="205" text-anchor="middle" font-size="56">🌾</text>
+        <text x="300" y="260" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="22" fill="#2E5A27">圖片讀取中或暫時無法顯示</text>
+        <text x="300" y="294" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#78716C">變色龍偽裝得太隱密啦，請稍後重新整理</text>
+      </svg>
+    `);
+
+    // --- 測試模式專用：6 幅苑裡天后駕稻主題 SVG 插畫（每張都偷藏了一隻偽裝微笑小人！） ---
+    function buildDemoSubmissions() {
+      // 1. 彩繪稻田圖（四色水稻拼出媽祖與稻浪，小人藏在金黃稻穗間）
+      const svgPaddy = svgToDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
+          <defs>
+            <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#87CEEB"/>
+              <stop offset="100%" stop-color="#E8F5E9"/>
+            </linearGradient>
+          </defs>
+          <rect width="600" height="450" fill="url(#sky1)"/>
+          <circle cx="510" cy="70" r="36" fill="#F3C23C" opacity="0.9"/>
+          <!-- 遠山 -->
+          <path d="M0 160 Q140 95 280 145 T600 135 L600 220 L0 220 Z" fill="#5D8C54"/>
+          <!-- 四色彩繪稻田基底 -->
+          <rect x="0" y="165" width="600" height="285" fill="#3E7B35"/>
+          <path d="M0 205 Q150 185 300 210 T600 200 L600 450 L0 450 Z" fill="#2E5A27"/>
+          <!-- 彩繪稻田：金色媽祖鳳冠剪影 -->
+          <path d="M210 380 Q300 230 390 380 Z" fill="#D49A1A"/>
+          <circle cx="300" cy="260" r="48" fill="#FAF7F0"/>
+          <path d="M250 245 Q300 195 350 245 Z" fill="#C83E37"/>
+          <circle cx="300" cy="215" r="10" fill="#F3C23C"/>
+          <!-- 紫黑稻浪線條 -->
+          <path d="M0 320 Q120 295 220 330 T480 315 T600 335 L600 365 Q460 345 320 365 T0 355 Z" fill="#4A3052" opacity="0.55"/>
+          <!-- 偷藏的偽裝微笑小人（塗成稻田綠＋金條紋，躲在右側稻田） -->
+          <g transform="translate(465, 295) rotate(8)">
+            <circle cx="0" cy="-22" r="14" fill="#3E7B35" stroke="#2E5A27" stroke-width="2"/>
+            <rect x="-12" y="-8" width="24" height="30" rx="10" fill="#D49A1A" stroke="#2E5A27" stroke-width="2"/>
+            <line x1="-12" y1="6" x2="12" y2="6" stroke="#3E7B35" stroke-width="4"/>
+            <circle cx="-4" cy="-24" r="2" fill="#1F291E"/>
+            <circle cx="4" cy="-24" r="2" fill="#1F291E"/>
+            <path d="M-5 -18 Q0 -13 5 -18" fill="none" stroke="#1F291E" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <text x="20" y="428" font-family="sans-serif" font-size="14" font-weight="bold" fill="#FAF7F0" opacity="0.85">苑裡一期稻作・四色彩繪稻田</text>
+        </svg>
+      `);
+
+      // 2. 海線媽祖駐駕圖（紅燈籠與廟簷，小人塗成紅底金邊藏在燈籠群中）
+      const svgTemple = svgToDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
+          <rect width="600" height="450" fill="#3B1815"/>
+          <!-- 廟宇屋簷飛脊 -->
+          <path d="M20 130 Q300 45 580 130 L550 165 Q300 95 50 165 Z" fill="#C83E37" stroke="#F3C23C" stroke-width="4"/>
+          <rect x="60" y="165" width="480" height="285" fill="#591F1A"/>
+          <!-- 紅柱 -->
+          <rect x="90" y="165" width="38" height="285" fill="#A52E28"/>
+          <rect x="472" y="165" width="38" height="285" fill="#A52E28"/>
+          <!-- 祈福大紅燈籠 -->
+          <g fill="#C83E37" stroke="#F3C23C" stroke-width="2.5">
+            <ellipse cx="185" cy="230" rx="34" ry="42"/>
+            <ellipse cx="300" cy="215" rx="40" ry="48"/>
+            <ellipse cx="415" cy="230" rx="34" ry="42"/>
+          </g>
+          <text x="300" y="226" text-anchor="middle" font-family="serif" font-weight="900" font-size="28" fill="#F3C23C">媽祖</text>
+          <!-- 偷藏的偽裝微笑小人（偽裝成左邊的紅燈籠！） -->
+          <g transform="translate(185, 240)">
+            <circle cx="0" cy="-18" r="13" fill="#C83E37" stroke="#F3C23C" stroke-width="2"/>
+            <rect x="-12" y="-5" width="24" height="26" rx="10" fill="#C83E37" stroke="#F3C23C" stroke-width="2"/>
+            <circle cx="-4" cy="-20" r="2" fill="#F3C23C"/>
+            <circle cx="4" cy="-20" r="2" fill="#F3C23C"/>
+            <path d="M-4 -14 Q0 -10 4 -14" fill="none" stroke="#F3C23C" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <!-- 香爐與神桌 -->
+          <rect x="170" y="365" width="260" height="85" fill="#8C261E" stroke="#D49A1A" stroke-width="3"/>
+          <ellipse cx="300" cy="365" rx="45" ry="18" fill="#D49A1A"/>
+          <text x="20" y="428" font-family="sans-serif" font-size="14" font-weight="bold" fill="#F3C23C">海線媽祖駐駕祈福區</text>
+        </svg>
+      `);
+
+      // 3. 愛情果園農產圖（溫室番茄與綠葉，小人偽裝成大紅番茄掛在藤蔓上）
+      const svgOrchard = svgToDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
+          <rect width="600" height="450" fill="#FDF6E3"/>
+          <!-- 溫室拱門骨架 -->
+          <path d="M40 450 L40 160 Q300 20 560 160 L560 450" fill="#EBF3E8" stroke="#3E7B35" stroke-width="6"/>
+          <!-- 番茄藤蔓 -->
+          <path d="M90 150 Q180 260 130 410 M300 95 Q280 240 320 410 M510 150 Q430 260 470 410" fill="none" stroke="#2E5A27" stroke-width="8" stroke-linecap="round"/>
+          <!-- 葉子與紅番茄 -->
+          <circle cx="145" cy="240" r="24" fill="#E04F3E"/>
+          <circle cx="170" cy="285" r="20" fill="#C83E37"/>
+          <circle cx="290" cy="210" r="22" fill="#F3C23C"/>
+          <circle cx="330" cy="290" r="26" fill="#E04F3E"/>
+          <circle cx="465" cy="235" r="23" fill="#E04F3E"/>
+          <!-- 偷藏的偽裝微笑小人（戴綠葉帽、身體紅通通藏在中央藤蔓） -->
+          <g transform="translate(310, 325) rotate(-6)">
+            <path d="M-12 -32 L0 -22 L12 -32 L5 -18 L-5 -18 Z" fill="#2E5A27"/>
+            <circle cx="0" cy="-12" r="14" fill="#E04F3E" stroke="#A52E28" stroke-width="2"/>
+            <rect x="-13" y="2" width="26" height="26" rx="12" fill="#C83E37" stroke="#A52E28" stroke-width="2"/>
+            <circle cx="-4" cy="-14" r="2" fill="#FFF"/>
+            <circle cx="4" cy="-14" r="2" fill="#FFF"/>
+            <path d="M-5 -8 Q0 -3 5 -8" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <text x="20" y="428" font-family="sans-serif" font-size="14" font-weight="bold" fill="#2E5A27">苑裡愛情果園・鮮甜小番茄</text>
+        </svg>
+      `);
+
+      // 4. 苑裡藺草市集圖（編織草帽與市集攤棚，小人塗成藺草格紋躲在草帽堆）
+      const svgMarket = svgToDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
+          <rect width="600" height="450" fill="#F6EFE0"/>
+          <!-- 市集紅白條紋遮陽棚 -->
+          <rect x="30" y="40" width="540" height="80" rx="12" fill="#C83E37"/>
+          <rect x="110" y="40" width="75" height="80" fill="#FAF7F0"/>
+          <rect x="260" y="40" width="75" height="80" fill="#FAF7F0"/>
+          <rect x="410" y="40" width="75" height="80" fill="#FAF7F0"/>
+          <!-- 木質攤位桌 -->
+          <rect x="55" y="275" width="490" height="145" rx="10" fill="#C49A6C" stroke="#8C6239" stroke-width="4"/>
+          <!-- 藺草草帽與編織籃 -->
+          <ellipse cx="170" cy="255" rx="68" ry="20" fill="#E3C47E" stroke="#B37D0E" stroke-width="3"/>
+          <path d="M128 250 Q170 185 212 250 Z" fill="#D49A1A" stroke="#B37D0E" stroke-width="3"/>
+          <rect x="285" y="195" width="110" height="80" rx="10" fill="#E3C47E" stroke="#B37D0E" stroke-width="3"/>
+          <line x1="285" y1="220" x2="395" y2="220" stroke="#B37D0E" stroke-width="2"/>
+          <line x1="285" y1="245" x2="395" y2="245" stroke="#B37D0E" stroke-width="2"/>
+          <ellipse cx="475" cy="255" rx="58" ry="18" fill="#E3C47E" stroke="#B37D0E" stroke-width="3"/>
+          <!-- 偷藏的偽裝微笑小人（藺草編織紋，躲在編織籃旁邊） -->
+          <g transform="translate(340, 232)">
+            <circle cx="0" cy="-18" r="13" fill="#E3C47E" stroke="#8C6239" stroke-width="2"/>
+            <rect x="-11" y="-5" width="22" height="28" rx="8" fill="#D49A1A" stroke="#8C6239" stroke-width="2"/>
+            <line x1="-11" y1="5" x2="11" y2="5" stroke="#8C6239" stroke-width="1.5"/>
+            <line x1="-11" y1="14" x2="11" y2="14" stroke="#8C6239" stroke-width="1.5"/>
+            <circle cx="-4" cy="-20" r="2" fill="#4A341E"/>
+            <circle cx="4" cy="-20" r="2" fill="#4A341E"/>
+            <path d="M-4 -14 Q0 -10 4 -14" fill="none" stroke="#4A341E" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <text x="20" y="432" font-family="sans-serif" font-size="14" font-weight="bold" fill="#8C6239">苑裡百年藺草工藝市集</text>
+        </svg>
+      `);
+
+      // 5. 立體小人偶彩蛋（在攤販木架角落捕獲編號立體公仔）
+      const svgFigurine = svgToDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
+          <rect width="600" height="450" fill="#2E5A27"/>
+          <rect x="30" y="30" width="540" height="390" rx="22" fill="#FAF7F0"/>
+          <!-- 攤位招牌木板 -->
+          <rect x="85" y="75" width="430" height="100" rx="14" fill="#D49A1A" stroke="#8C6239" stroke-width="4"/>
+          <text x="300" y="136" text-anchor="middle" font-family="serif" font-weight="900" font-size="34" fill="#FFFFFF">苑裡在地米乖乖專賣</text>
+          <!-- 桌台與金色立體小人偶 -->
+          <rect x="70" y="320" width="460" height="60" rx="10" fill="#C49A6C"/>
+          <!-- 發光聚光圈 -->
+          <circle cx="300" cy="255" r="78" fill="#F3C23C" opacity="0.25"/>
+          <g transform="translate(300, 265)">
+            <!-- 底座 -->
+            <ellipse cx="0" cy="48" rx="42" ry="12" fill="#C83E37"/>
+            <text x="0" y="52" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="12" fill="#F3C23C">NO.17</text>
+            <!-- 立體小人偶本體 -->
+            <rect x="-24" y="-12" width="48" height="54" rx="18" fill="#F3C23C" stroke="#B37D0E" stroke-width="3"/>
+            <circle cx="0" cy="-34" r="24" fill="#FFF8E7" stroke="#B37D0E" stroke-width="3"/>
+            <!-- 迷你媽祖帽 -->
+            <path d="M-24 -44 Q0 -70 24 -44 Z" fill="#C83E37" stroke="#B37D0E" stroke-width="2.5"/>
+            <circle cx="-8" cy="-34" r="3" fill="#1F291E"/>
+            <circle cx="8" cy="-34" r="3" fill="#1F291E"/>
+            <path d="M-7 -24 Q0 -17 7 -24" fill="none" stroke="#1F291E" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+          <text x="300" y="405" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#C83E37">✨ 在市集招牌角落成功捕獲立體小人偶！</text>
+        </svg>
+      `);
+
+      // 6. 彩繪稻田圖（夕陽版觀景台俯瞰，小人躲在涼傘圖案裡）
+      const svgSunsetPaddy = svgToDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
+          <defs>
+            <linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#F3A953"/>
+              <stop offset="100%" stop-color="#FDF6E3"/>
+            </linearGradient>
+          </defs>
+          <rect width="600" height="450" fill="url(#sunset)"/>
+          <circle cx="110" cy="85" r="42" fill="#C83E37" opacity="0.8"/>
+          <!-- 觀景台木欄杆 -->
+          <rect x="0" y="185" width="600" height="265" fill="#3E7B35"/>
+          <path d="M0 240 Q200 200 400 245 T600 230 L600 450 L0 450 Z" fill="#D49A1A"/>
+          <path d="M0 310 Q180 280 350 320 T600 300 L600 450 L0 450 Z" fill="#2E5A27"/>
+          <!-- 偷藏的偽裝微笑小人（躲在金色稻田區塊中央） -->
+          <g transform="translate(230, 275) rotate(-12)">
+            <circle cx="0" cy="-16" r="13" fill="#D49A1A" stroke="#B37D0E" stroke-width="2"/>
+            <rect x="-11" y="-3" width="22" height="26" rx="9" fill="#F3C23C" stroke="#B37D0E" stroke-width="2"/>
+            <circle cx="-4" cy="-18" r="2" fill="#5A3E0A"/>
+            <circle cx="4" cy="-18" r="2" fill="#5A3E0A"/>
+            <path d="M-4 -12 Q0 -8 4 -12" fill="none" stroke="#5A3E0A" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <rect x="0" y="385" width="600" height="16" fill="#7D532B"/>
+          <text x="20" y="430" font-family="sans-serif" font-size="14" font-weight="bold" fill="#FAF7F0">貨櫃觀景台・黃金夕陽稻田</text>
+        </svg>
+      `);
+
+      return [
+        {
+          ticket_no: 'MZ-0006',
+          timestamp: '2027/05/01 14:22:10',
+          nickname: '苑裡小辣椒',
+          location_tag: '立體小人偶',
+          message: '來自苗栗苑裡！買米乖乖時眼尖發現攤位角落的 NO.17 金色小人，媽祖保佑大家平安！',
+          image_url: svgFigurine,
+          likes: 29
+        },
+        {
+          ticket_no: 'MZ-0005',
+          timestamp: '2027/05/01 13:48:05',
+          nickname: '大甲阿宏',
+          location_tag: '海線媽祖駐駕圖',
+          message: '特地從大甲騎車來參加天后駕稻，我把小人塗成紅燈籠，現場完全沒人發現哈哈！',
+          image_url: svgTemple,
+          likes: 41
+        },
+        {
+          ticket_no: 'MZ-0004',
+          timestamp: '2027/05/01 12:30:44',
+          nickname: '番茄小公主',
+          location_tag: '愛情果園農產圖',
+          message: '來自台中豐原，畫了一隻戴葉子帽的番茄變色龍，愛情果園的番茄超甜必買！',
+          image_url: svgOrchard,
+          likes: 24
+        },
+        {
+          ticket_no: 'MZ-0003',
+          timestamp: '2027/05/01 11:52:19',
+          nickname: '藺草編織魂',
+          location_tag: '苑裡藺草市集圖',
+          message: '挑戰把小人畫成藺草格紋藏在草帽堆，連我阿嬤走過去都沒看出來！',
+          image_url: svgMarket,
+          likes: 35
+        },
+        {
+          ticket_no: 'MZ-0002',
+          timestamp: '2027/05/01 10:40:12',
+          nickname: '虎尾飛手小芸',
+          location_tag: '彩繪稻田圖',
+          message: '從雲林虎尾來朝聖，用稻田綠跟收成金疊色偽裝，祈求今年一切順利起飛！',
+          image_url: svgPaddy,
+          likes: 52
+        },
+        {
+          ticket_no: 'MZ-0001',
+          timestamp: '2027/05/01 09:25:00',
+          nickname: '台北香燈腳阿凱',
+          location_tag: '彩繪稻田圖',
+          message: '一早就衝上貨櫃觀景台看彩繪稻田，媽祖圖案太震撼了，祝福全台灣風調雨順！',
+          image_url: svgSunsetPaddy,
+          likes: 18
+        }
+      ];
+    }
+
+    // --- DOM 元素參照 ---
+    const els = {
+      modeBadge: document.getElementById('modeBadge'),
+      modeDot: document.getElementById('modeDot'),
+      modeBadgeText: document.getElementById('modeBadgeText'),
+      refreshBtn: document.getElementById('refreshBtn'),
+      refreshIcon: document.getElementById('refreshIcon'),
+      remainingFiguresCount: document.getElementById('remainingFiguresCount'),
+      totalWorksCount: document.getElementById('totalWorksCount'),
+
+      searchInput: document.getElementById('searchInput'),
+      clearSearchBtn: document.getElementById('clearSearchBtn'),
+      sortNewestBtn: document.getElementById('sortNewestBtn'),
+      sortPopularBtn: document.getElementById('sortPopularBtn'),
+      locationFilterBar: document.getElementById('locationFilterBar'),
+
+      errorBox: document.getElementById('errorBox'),
+      errorBoxMessage: document.getElementById('errorBoxMessage'),
+      retryLiveBtn: document.getElementById('retryLiveBtn'),
+      fallbackDemoBtn: document.getElementById('fallbackDemoBtn'),
+
+      filterSummaryBar: document.getElementById('filterSummaryBar'),
+      filterSummaryText: document.getElementById('filterSummaryText'),
+      resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+      loadingSkeleton: document.getElementById('loadingSkeleton'),
+      galleryGrid: document.getElementById('galleryGrid'),
+      emptyState: document.getElementById('emptyState'),
+      emptyResetBtn: document.getElementById('emptyResetBtn'),
+
+      liveModeToggle: document.getElementById('liveModeToggle'),
+      switchLabelDemo: document.getElementById('switchLabelDemo'),
+      switchLabelLive: document.getElementById('switchLabelLive'),
+      gasUrlInput: document.getElementById('gasUrlInput'),
+      saveAndLoadLiveBtn: document.getElementById('saveAndLoadLiveBtn'),
+      likedCountHint: document.getElementById('likedCountHint'),
+      clearLikesBtn: document.getElementById('clearLikesBtn'),
+
+      toastContainer: document.getElementById('toastContainer'),
+      toastInner: document.getElementById('toastInner'),
+      toastIcon: document.getElementById('toastIcon'),
+      toastText: document.getElementById('toastText'),
+
+      lightboxModal: document.getElementById('lightboxModal'),
+      lightboxCard: document.getElementById('lightboxCard'),
+      lightboxTicketNo: document.getElementById('lightboxTicketNo'),
+      lightboxLocation: document.getElementById('lightboxLocation'),
+      closeLightboxBtn: document.getElementById('closeLightboxBtn'),
+      lightboxImg: document.getElementById('lightboxImg'),
+      toggleZoomBtn: document.getElementById('toggleZoomBtn'),
+      lightboxNickname: document.getElementById('lightboxNickname'),
+      lightboxTimestamp: document.getElementById('lightboxTimestamp'),
+      lightboxLikeBtn: document.getElementById('lightboxLikeBtn'),
+      lightboxLikeLabel: document.getElementById('lightboxLikeLabel'),
+      lightboxLikeCount: document.getElementById('lightboxLikeCount'),
+      lightboxMessageBox: document.getElementById('lightboxMessageBox'),
+      lightboxMessage: document.getElementById('lightboxMessage')
+    };
+
+    // --- 安全性輔助：跳脫 HTML 特殊字元防止 XSS ---
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // --- 格式化精簡時間戳（例：05/01 14:22） ---
+    function formatShortTime(ts) {
+      const str = String(ts || '').trim();
+      if (!str) return '';
+      const match = str.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\s+(\d{1,2}:\d{2})/);
+      if (match) {
+        return `${match[2].padStart(2, '0')}/${match[3].padStart(2, '0')} ${match[4]}`;
+      }
+      return str.slice(0, 16);
+    }
+
+    // --- 全域 Toast 提示（取代原生 alert） ---
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      clearTimeout(toastTimer);
+      els.toastInner.className = 'px-4 py-3 rounded-2xl shadow-xl border text-sm font-bold flex items-center gap-2.5 backdrop-blur-md';
+
+      if (type === 'success') {
+        els.toastIcon.textContent = '✨';
+        els.toastInner.classList.add('bg-paddy-dark/95', 'text-white', 'border-harvest-light/50');
+      } else if (type === 'warn') {
+        els.toastIcon.textContent = '👁️';
+        els.toastInner.classList.add('bg-harvest-soft/95', 'text-harvest-dark', 'border-harvest/50');
+      } else if (type === 'error') {
+        els.toastIcon.textContent = '⚠️';
+        els.toastInner.classList.add('bg-temple/95', 'text-white', 'border-red-300');
+      } else {
+        els.toastIcon.textContent = '🌾';
+        els.toastInner.classList.add('bg-stone-900/90', 'text-white', 'border-stone-700');
+      }
+
+      els.toastText.textContent = message;
+      els.toastContainer.classList.remove('opacity-0', '-translate-y-3', 'pointer-events-none');
+      els.toastContainer.classList.add('opacity-100', 'translate-y-0');
+
+      toastTimer = setTimeout(() => {
+        els.toastContainer.classList.remove('opacity-100', 'translate-y-0');
+        els.toastContainer.classList.add('opacity-0', '-translate-y-3', 'pointer-events-none');
+      }, 3000);
+    }
+
+    // --- 讀取與儲存本機已按讚紀錄 ---
+    function loadLikedTickets() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_LIKED);
+        const arr = raw ? JSON.parse(raw) : [];
+        state.likedTickets = new Set(Array.isArray(arr) ? arr : []);
+      } catch (e) {
+        state.likedTickets = new Set();
+      }
+      updateLikedCountHint();
+    }
+
+    function saveLikedTickets() {
+      try {
+        localStorage.setItem(STORAGE_KEY_LIKED, JSON.stringify(Array.from(state.likedTickets)));
+      } catch (e) {
+        // 忽略無痕模式儲存限制
+      }
+      updateLikedCountHint();
+    }
+
+    function updateLikedCountHint() {
+      els.likedCountHint.textContent = `本機已按讚作品數：${state.likedTickets.size} 筆`;
+    }
+
+    // --- 更新模式狀態 UI ---
+    function syncModeUI() {
+      const isLive = state.mode === 'live';
+      els.liveModeToggle.checked = isLive;
+
+      if (isLive) {
+        els.modeBadgeText.textContent = '正式連線';
+        els.modeDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        els.switchLabelLive.className = 'text-xs font-bold text-paddy-dark';
+        els.switchLabelDemo.className = 'text-xs font-bold text-stone-400';
+      } else {
+        els.modeBadgeText.textContent = '測試模式';
+        els.modeDot.className = 'w-2 h-2 rounded-full bg-harvest-light animate-pulse';
+        els.switchLabelDemo.className = 'text-xs font-bold text-paddy-dark';
+        els.switchLabelLive.className = 'text-xs font-bold text-stone-400';
+      }
+    }
+
+    // --- 載入資料（依目前模式決定載入測試資料或向 GAS 發出 GET 請求） ---
+    async function fetchGalleryData(showSuccessToast = false) {
+      els.errorBox.classList.add('hidden');
+      state.isLoading = true;
+      els.refreshIcon.classList.add('animate-spin');
+
+      if (state.mode === 'demo') {
+        // 測試模式：立即載入 6 筆內建資料
+        state.remainingFigures = 18;
+        state.submissions = buildDemoSubmissions();
+        state.isLoading = false;
+        els.refreshIcon.classList.remove('animate-spin');
+        els.loadingSkeleton.classList.add('hidden');
+        updateDashboardCounters();
+        renderLocationPills();
+        renderGallery();
+        if (showSuccessToast) {
+          showToast('已重新載入測試模式圖鑑！', 'success');
+        }
+        return;
+      }
+
+      // 正式連線模式：驗證 GAS URL
+      const url = state.gasUrl.trim();
+      if (!url || !url.startsWith('https://script.google.com/')) {
+        state.isLoading = false;
+        els.refreshIcon.classList.remove('animate-spin');
+        els.loadingSkeleton.classList.add('hidden');
+        showErrorBox('尚未設定有效的 Google Apps Script 網址。請在下方「開發者設定面板」貼上以 https://script.google.com/ 開頭且結尾為 /exec 的網址。');
+        return;
+      }
+
+      // 顯示骨架屏
+      els.galleryGrid.innerHTML = '';
+      els.emptyState.classList.add('hidden');
+      els.loadingSkeleton.classList.remove('hidden');
+
+      try {
+        const separator = url.includes('?') ? '&' : '?';
+        const requestUrl = `${url}${separator}action=getInitData&_t=${Date.now()}`;
+        const response = await fetch(requestUrl, { method: 'GET' });
+
+        if (!response.ok) {
+          throw new Error(`HTTP 狀態碼 ${response.status}，請確認 Apps Script 已部署為「所有人皆可存取」。`);
+        }
+
+        const result = await response.json();
+        if (result.status !== 'success') {
+          throw new Error(result.message || '後端回傳狀態非 success，請檢查試算表設定。');
+        }
+
+        state.remainingFigures = (result.config && typeof result.config.remaining_figures !== 'undefined')
+          ? Number(result.config.remaining_figures)
+          : 0;
+        state.submissions = Array.isArray(result.submissions) ? result.submissions : [];
+
+        updateDashboardCounters();
+        renderLocationPills();
+        renderGallery();
+
+        if (showSuccessToast) {
+          showToast(`已同步最新資料（共 ${state.submissions.length} 件作品）`, 'success');
+        }
+      } catch (err) {
+        showErrorBox(`連線失敗：${err.message || '網路異常或網址錯誤，請稍後再試。'}`);
+        state.submissions = [];
+        updateDashboardCounters();
+        renderLocationPills();
+        els.galleryGrid.innerHTML = '';
+      } finally {
+        state.isLoading = false;
+        els.refreshIcon.classList.remove('animate-spin');
+        els.loadingSkeleton.classList.add('hidden');
+      }
+    }
+
+    function showErrorBox(msg) {
+      els.errorBoxMessage.textContent = msg;
+      els.errorBox.classList.remove('hidden');
+    }
+
+    function updateDashboardCounters() {
+      els.remainingFiguresCount.textContent = state.remainingFigures;
+      els.totalWorksCount.textContent = state.submissions.length;
+    }
+
+    // --- 動態渲染地點篩選膠囊（包含預設 5 區 ＋ 即時資料中的任何額外區域） ---
+    function renderLocationPills() {
+      const locationSet = new Set(PRESET_LOCATIONS);
+      state.submissions.forEach((item) => {
+        const tag = String(item.location_tag || '').trim();
+        if (tag) locationSet.add(tag);
+      });
+
+      // 若目前選取的地點已不在清單內，自動回到 ALL
+      if (state.activeLocation !== 'ALL' && !locationSet.has(state.activeLocation)) {
+        state.activeLocation = 'ALL';
+      }
+
+      const pills = [{ key: 'ALL', label: '全部區域' }];
+      locationSet.forEach((loc) => pills.push({ key: loc, label: loc }));
+
+      els.locationFilterBar.innerHTML = pills.map((p) => {
+        const active = state.activeLocation === p.key;
+        const activeClass = active
+          ? 'bg-paddy-dark text-white border-paddy-dark shadow-sm'
+          : 'bg-white text-stone-700 border-[#DFD7C6] hover:border-paddy hover:text-paddy-dark';
+        return `
+          <button type="button" data-loc="${escapeHtml(p.key)}"
+            class="loc-filter-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold border transition active:scale-95 cursor-pointer ${activeClass}">
+            ${escapeHtml(p.label)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // --- 取得篩選與排序後的清單 ---
+    function getFilteredAndSortedList() {
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const filtered = state.submissions.filter((item) => {
+        const matchLoc = state.activeLocation === 'ALL' || String(item.location_tag || '').trim() === state.activeLocation;
+        if (!matchLoc) return false;
+
+        if (!q) return true;
+        const nick = String(item.nickname || '').toLowerCase();
+        const ticket = String(item.ticket_no || '').toLowerCase();
+        const msg = String(item.message || '').toLowerCase();
+        return nick.includes(q) || ticket.includes(q) || msg.includes(q);
+      });
+
+      const sorted = [...filtered];
+      if (state.sortBy === 'popular') {
+        sorted.sort((a, b) => (Number(b.likes) || 0) - (Number(a.likes) || 0));
+      } else {
+        // 最新上傳：依 timestamp 倒序（若格式相同則以原順序為主）
+        sorted.sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
+      }
+      return sorted;
+    }
+
+    // --- 渲染相片牆卡片 ---
+    function renderGallery() {
+      const list = getFilteredAndSortedList();
+
+      // 更新篩選摘要列
+      const isFiltered = state.activeLocation !== 'ALL' || state.searchQuery.trim() !== '';
+      if (isFiltered) {
+        els.filterSummaryBar.classList.remove('hidden');
+        els.filterSummaryText.textContent = `目前篩選顯示 ${list.length} 件作品（共 ${state.submissions.length} 件）`;
+      } else {
+        els.filterSummaryBar.classList.add('hidden');
+      }
+
+      if (list.length === 0) {
+        els.galleryGrid.innerHTML = '';
+        if (!state.isLoading && els.errorBox.classList.contains('hidden')) {
+          els.emptyState.classList.remove('hidden');
+        }
+        return;
+      }
+
+      els.emptyState.classList.add('hidden');
+
+      els.galleryGrid.innerHTML = list.map((item, idx) => {
+        const ticketNo = escapeHtml(item.ticket_no);
+        const locationTag = escapeHtml(item.location_tag || '活動現場');
+        const nickname = escapeHtml(item.nickname || '熱心香燈腳');
+        const message = escapeHtml(item.message || '');
+        const shortTime = escapeHtml(formatShortTime(item.timestamp));
+        const likes = Number(item.likes) || 0;
+        const isLiked = state.likedTickets.has(item.ticket_no);
+        const imgUrl = escapeHtml(item.image_url || FALLBACK_IMAGE_URI);
+
+        // 當排序為「神眼人氣王」時，前三名顯示皇冠徽章
+        let rankBadgeHtml = '';
+        if (state.sortBy === 'popular' && idx < 3) {
+          const rankStyles = [
+            { bg: 'bg-gradient-to-r from-harvest to-harvest-light text-stone-900', icon: '👑', label: 'NO.1' },
+            { bg: 'bg-gradient-to-r from-stone-400 to-stone-300 text-stone-900', icon: '🥈', label: 'NO.2' },
+            { bg: 'bg-gradient-to-r from-amber-700 to-amber-500 text-white', icon: '🥉', label: 'NO.3' }
+          ];
+          const r = rankStyles[idx];
+          rankBadgeHtml = `
+            <span class="absolute bottom-2.5 left-2.5 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black shadow-md ${r.bg}">
+              <span>${r.icon}</span><span>${r.label}</span>
+            </span>
+          `;
+        }
+
+        const likeBtnClass = isLiked
+          ? 'bg-temple text-white border-temple shadow-sm'
+          : 'bg-harvest-soft text-harvest-dark border-harvest/40 hover:bg-harvest hover:text-white hover:border-harvest';
+
+        return `
+          <article class="card-enter bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg border border-[#EAE2D2] flex flex-col transition-shadow duration-300" style="animation-delay: ${Math.min(idx * 40, 280)}ms;">
+            <!-- 圖片區（點擊開啟燈箱） -->
+            <div class="relative aspect-[4/3] bg-stone-100 overflow-hidden cursor-pointer group js-open-lightbox" data-ticket="${ticketNo}">
+              <img
+                src="${imgUrl}"
+                alt="${nickname} 的變色龍打卡作品"
+                loading="lazy"
+                class="img-fade w-full h-full object-cover group-hover:scale-105"
+                onload="this.classList.add('loaded')"
+                onerror="this.onerror=null; this.src='${FALLBACK_IMAGE_URI}'; this.classList.add('loaded');"
+              />
+              <!-- 左上角摸彩編號 -->
+              <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-sm text-harvest-light font-mono text-xs font-black tracking-wider shadow">
+                ${ticketNo}
+              </span>
+              <!-- 右上角打卡區域 -->
+              <span class="absolute top-2.5 right-2.5 max-w-[55%] truncate px-2.5 py-1 rounded-lg bg-paddy-dark/85 backdrop-blur-sm text-white text-[11px] font-bold shadow">
+                ${locationTag}
+              </span>
+              ${rankBadgeHtml}
+            </div>
+
+            <!-- 卡片資訊內文 -->
+            <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div class="space-y-1.5">
+                <div class="flex items-baseline justify-between gap-2">
+                  <h3 class="font-bold text-base text-paddy-dark truncate">${nickname}</h3>
+                  <span class="text-[11px] text-stone-400 font-medium shrink-0">${shortTime}</span>
+                </div>
+                ${message
+                  ? `<p class="text-sm text-stone-600 leading-relaxed line-clamp-2">${message}</p>`
+                  : `<p class="text-xs text-stone-400 italic">（專心偽裝中，未留下文字）</p>`
+                }
+              </div>
+
+              <!-- 底部互動列：放大提示 + 神眼讚按鈕 -->
+              <div class="pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">
+                <button type="button" data-ticket="${ticketNo}"
+                  class="js-open-lightbox text-xs font-bold text-stone-500 hover:text-paddy-dark inline-flex items-center gap-1 py-1.5 transition cursor-pointer">
+                  <span>🔍</span>
+                  <span>放大找小人</span>
+                </button>
+
+                <button type="button" data-ticket="${ticketNo}"
+                  class="js-like-btn px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer ${likeBtnClass}">
+                  <span>👁️</span>
+                  <span>神眼讚</span>
+                  <span class="font-mono font-black js-like-count">${likes}</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // --- 核心互動：防重複「神眼讚」邏輯（含樂觀更新與 GAS 同步） ---
+    async function handleLike(ticketNo, triggerBtnEl) {
+      if (!ticketNo) return;
+
+      // 檢查是否已經按過讚
+      if (state.likedTickets.has(ticketNo)) {
+        showToast('你已經給這隻變色龍按過神眼讚囉！', 'warn');
+        return;
+      }
+
+      const item = state.submissions.find((s) => s.ticket_no === ticketNo);
+      if (!item) return;
+
+      // 1. 樂觀更新本地狀態與 UI
+      const prevLikes = Number(item.likes) || 0;
+      item.likes = prevLikes + 1;
+      state.likedTickets.add(ticketNo);
+      saveLikedTickets();
+
+      // 更新卡片與燈箱按鈕樣式及數字
+      updateLikeButtonsForTicket(ticketNo, item.likes, true, triggerBtnEl);
+      showToast(`已給 ${item.nickname}（${ticketNo}）送出神眼讚！`, 'success');
+
+      // 2. 若為正式模式，向 GAS 發送 POST likePhoto（使用 text/plain 避開 CORS 預檢）
+      if (state.mode === 'live' && state.gasUrl) {
+        try {
+          const response = await fetch(state.gasUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8'
+            },
+            body: JSON.stringify({
+              action: 'likePhoto',
+              ticket_no: ticketNo
+            })
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const result = await response.json();
+          if (result.status === 'success' && typeof result.likes !== 'undefined') {
+            item.likes = Number(result.likes);
+            updateLikeButtonsForTicket(ticketNo, item.likes, true, null);
+          } else {
+            throw new Error(result.message || '伺服器按讚失敗');
+          }
+        } catch (err) {
+          // 失敗時回滾樂觀更新，讓使用者可重試
+          item.likes = prevLikes;
+          state.likedTickets.delete(ticketNo);
+          saveLikedTickets();
+          updateLikeButtonsForTicket(ticketNo, item.likes, false, null);
+          showToast('網路忙碌，神眼讚送出失敗，請稍後再試一次。', 'error');
+        }
+      }
+    }
+
+    // 同步更新頁面上該作品的所有讚按鈕（卡片＋燈箱）
+    function updateLikeButtonsForTicket(ticketNo, likesCount, isLiked, bounceBtnEl) {
+      document.querySelectorAll(`.js-like-btn[data-ticket="${CSS.escape(ticketNo)}"]`).forEach((btn) => {
+        const countSpan = btn.querySelector('.js-like-count');
+        if (countSpan) countSpan.textContent = likesCount;
+
+        btn.classList.remove(
+          'bg-temple', 'text-white', 'border-temple', 'shadow-sm',
+          'bg-harvest-soft', 'text-harvest-dark', 'border-harvest/40', 'hover:bg-harvest', 'hover:text-white', 'hover:border-harvest'
+        );
+        if (isLiked) {
+          btn.classList.add('bg-temple', 'text-white', 'border-temple', 'shadow-sm');
+        } else {
+          btn.classList.add('bg-harvest-soft', 'text-harvest-dark', 'border-harvest/40', 'hover:bg-harvest', 'hover:text-white', 'hover:border-harvest');
+        }
+      });
+
+      // 若目前燈箱正好開著同一張作品，一併同步
+      if (state.lightboxTicketNo === ticketNo) {
+        syncLightboxLikeBtn(ticketNo);
+      }
+
+      // 觸發彈跳動畫
+      if (bounceBtnEl) {
+        bounceBtnEl.classList.remove('animate-like-bounce');
+        void bounceBtnEl.offsetWidth; // 強制重繪以重啟動畫
+        bounceBtnEl.classList.add('animate-like-bounce');
+      }
+    }
+
+    // --- 燈箱放大 Modal 控制 ---
+    function openLightbox(ticketNo) {
+      const item = state.submissions.find((s) => s.ticket_no === ticketNo);
+      if (!item) return;
+
+      state.lightboxTicketNo = ticketNo;
+      state.isLightboxZoomed = false;
+
+      els.lightboxTicketNo.textContent = item.ticket_no;
+      els.lightboxLocation.textContent = item.location_tag || '活動現場';
+      els.lightboxNickname.textContent = item.nickname || '熱心香燈腳';
+      els.lightboxTimestamp.textContent = `上傳時間：${item.timestamp || '--'}`;
+
+      els.lightboxImg.classList.remove('lightbox-zoomed');
+      els.toggleZoomBtn.textContent = '🔍 點擊放大找小人';
+      els.lightboxImg.onerror = function () {
+        this.onerror = null;
+        this.src = FALLBACK_IMAGE_URI;
+      };
+      els.lightboxImg.src = item.image_url || FALLBACK_IMAGE_URI;
+
+      if (item.message && String(item.message).trim()) {
+        els.lightboxMessage.textContent = item.message;
+        els.lightboxMessageBox.classList.remove('hidden');
+      } else {
+        els.lightboxMessageBox.classList.add('hidden');
+      }
+
+      syncLightboxLikeBtn(ticketNo);
+      els.lightboxModal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function syncLightboxLikeBtn(ticketNo) {
+      const item = state.submissions.find((s) => s.ticket_no === ticketNo);
+      if (!item) return;
+      const isLiked = state.likedTickets.has(ticketNo);
+      els.lightboxLikeCount.textContent = Number(item.likes) || 0;
+      els.lightboxLikeBtn.className = isLiked
+        ? 'px-4 py-2.5 rounded-2xl font-bold text-sm flex items-center gap-1.5 transition active:scale-95 shrink-0 cursor-pointer bg-temple text-white border border-temple shadow-md'
+        : 'px-4 py-2.5 rounded-2xl font-bold text-sm flex items-center gap-1.5 transition active:scale-95 shrink-0 cursor-pointer bg-harvest-soft text-harvest-dark border border-harvest/50 hover:bg-harvest hover:text-white';
+    }
+
+    function closeLightbox() {
+      els.lightboxModal.classList.add('hidden');
+      state.lightboxTicketNo = null;
+      state.isLightboxZoomed = false;
+      document.body.style.overflow = '';
+    }
+
+    function toggleLightboxZoom() {
+      state.isLightboxZoomed = !state.isLightboxZoomed;
+      els.lightboxImg.classList.toggle('lightbox-zoomed', state.isLightboxZoomed);
+      els.toggleZoomBtn.textContent = state.isLightboxZoomed ? '➖ 還原圖片大小' : '🔍 點擊放大找小人';
+    }
+
+    // --- 綁定所有互動事件 ---
+    function bindEvents() {
+      // 頂部重新整理
+      els.refreshBtn.addEventListener('click', () => {
+        fetchGalleryData(true);
+      });
+
+      // 搜尋輸入與清除
+      els.searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        els.clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+        renderGallery();
+      });
+
+      els.clearSearchBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        els.searchInput.value = '';
+        els.clearSearchBtn.classList.add('hidden');
+        renderGallery();
+      });
+
+      // 排序切換
+      [els.sortNewestBtn, els.sortPopularBtn].forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.sortBy = btn.dataset.sort;
+          [els.sortNewestBtn, els.sortPopularBtn].forEach((b) => {
+            const active = b.dataset.sort === state.sortBy;
+            b.className = active
+              ? 'sort-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-paddy-dark text-white shadow-sm'
+              : 'sort-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-stone-600 hover:text-paddy-dark';
+          });
+          renderGallery();
+        });
+      });
+
+      // 地點篩選膠囊（事件委派）
+      els.locationFilterBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('.loc-filter-btn');
+        if (!btn) return;
+        state.activeLocation = btn.dataset.loc;
+        renderLocationPills();
+        renderGallery();
+      });
+
+      // 重設篩選條件
+      const resetAllFilters = () => {
+        state.activeLocation = 'ALL';
+        state.searchQuery = '';
+        els.searchInput.value = '';
+        els.clearSearchBtn.classList.add('hidden');
+        renderLocationPills();
+        renderGallery();
+      };
+      els.resetFiltersBtn.addEventListener('click', resetAllFilters);
+      els.emptyResetBtn.addEventListener('click', resetAllFilters);
+
+      // 相片牆卡片互動（事件委派：按讚與開啟燈箱）
+      els.galleryGrid.addEventListener('click', (e) => {
+        const likeBtn = e.target.closest('.js-like-btn');
+        if (likeBtn) {
+          e.stopPropagation();
+          handleLike(likeBtn.dataset.ticket, likeBtn);
+          return;
+        }
+        const openEl = e.target.closest('.js-open-lightbox');
+        if (openEl) {
+          openLightbox(openEl.dataset.ticket);
+        }
+      });
+
+      // 燈箱事件
+      els.closeLightboxBtn.addEventListener('click', closeLightbox);
+      els.lightboxModal.addEventListener('click', (e) => {
+        if (e.target === els.lightboxModal) closeLightbox();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !els.lightboxModal.classList.contains('hidden')) {
+          closeLightbox();
+        }
+      });
+      els.lightboxImg.addEventListener('click', toggleLightboxZoom);
+      els.toggleZoomBtn.addEventListener('click', toggleLightboxZoom);
+      els.lightboxLikeBtn.addEventListener('click', () => {
+        if (state.lightboxTicketNo) {
+          handleLike(state.lightboxTicketNo, els.lightboxLikeBtn);
+        }
+      });
+
+      // 錯誤框按鈕
+      els.retryLiveBtn.addEventListener('click', () => fetchGalleryData(true));
+      els.fallbackDemoBtn.addEventListener('click', () => {
+        state.mode = 'demo';
+        localStorage.setItem(STORAGE_KEY_MODE, 'demo');
+        syncModeUI();
+        fetchGalleryData(true);
+      });
+
+      // 開發者面板：切換測試 / 正式模式
+      els.liveModeToggle.addEventListener('change', (e) => {
+        const wantLive = e.target.checked;
+        if (wantLive && !els.gasUrlInput.value.trim()) {
+          e.target.checked = false;
+          showToast('請先在下方貼上你的 GAS /exec 網址再切換至正式連線！', 'warn');
+          els.gasUrlInput.focus();
+          return;
+        }
+        state.gasUrl = els.gasUrlInput.value.trim();
+        if (state.gasUrl) {
+          localStorage.setItem(STORAGE_KEY_GAS_URL, state.gasUrl);
+        }
+        state.mode = wantLive ? 'live' : 'demo';
+        localStorage.setItem(STORAGE_KEY_MODE, state.mode);
+        syncModeUI();
+        fetchGalleryData(true);
+      });
+
+      // 開發者面板：儲存並載入正式資料
+      els.saveAndLoadLiveBtn.addEventListener('click', () => {
+        const url = els.gasUrlInput.value.trim();
+        if (!url || !url.startsWith('https://script.google.com/')) {
+          showToast('請貼上正確的 Google Apps Script 網址（須以 https://script.google.com/ 開頭）。', 'error');
+          els.gasUrlInput.focus();
+          return;
+        }
+        state.gasUrl = url;
+        state.mode = 'live';
+        localStorage.setItem(STORAGE_KEY_GAS_URL, url);
+        localStorage.setItem(STORAGE_KEY_MODE, 'live');
+        syncModeUI();
+        fetchGalleryData(true);
+      });
+
+      // 開發者面板：清除本機按讚紀錄
+      els.clearLikesBtn.addEventListener('click', () => {
+        state.likedTickets.clear();
+        saveLikedTickets();
+        renderGallery();
+        showToast('已清除本機按讚紀錄，現在可以重新測試按讚囉！', 'info');
+      });
+    }
+
+    // --- 啟動初始化 ---
+    function init() {
+      loadLikedTickets();
+
+      const savedUrl = (localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
+      const savedMode = localStorage.getItem(STORAGE_KEY_MODE);
+
+      state.gasUrl = savedUrl;
+      els.gasUrlInput.value = savedUrl;
+
+      // 若已儲存網址且沒有刻意指定 demo，則自動以正式連線啟動；否則預設測試模式
+      if (savedUrl && savedMode !== 'demo') {
+        state.mode = 'live';
+      } else {
+        state.mode = 'demo';
+      }
+
+      syncModeUI();
+      bindEvents();
+      fetchGalleryData(false);
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>2027 苑裡天后駕稻｜稻田裡的變色龍 拍照打卡抽大獎</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入繁體中文字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+
+  <script>
+    // 自訂主題色票：稻田綠、收成金、米紙底、廟宇朱紅
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paddy: {
+              dark: '#2D6A4F',
+              DEFAULT: '#40916C',
+              light: '#E8F3EC'
+            },
+            harvest: {
+              dark: '#B8860B',
+              DEFAULT: '#D4A017',
+              light: '#E9C46A',
+              soft: '#FDF6E2'
+            },
+            cream: '#FAF6EE',
+            vermilion: '#C0392B'
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* 基礎背景與字體設定 */
+    body {
+      background-color: #EFE9DC;
+      color: #1F2924;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 摸彩券左右半圓缺口樣式 */
+    .ticket-notch-left,
+    .ticket-notch-right {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      background-color: #FAF6EE;
+      border-radius: 9999px;
+      top: -13px;
+      z-index: 10;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .ticket-notch-left {
+      left: -13px;
+    }
+    .ticket-notch-right {
+      right: -13px;
+    }
+
+    /* 廟宇印章風格 */
+    .temple-stamp {
+      border: 3px solid #C0392B;
+      color: #C0392B;
+      transform: rotate(-14deg);
+      box-shadow: inset 0 0 0 1.5px #C0392B;
+      opacity: 0.9;
+    }
+
+    /* 進場動畫 */
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(16px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop {
+      animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 地點選項被選中時的樣式 */
+    .loc-pill-active {
+      background-color: #2D6A4F !important;
+      color: #FFFFFF !important;
+      border-color: #2D6A4F !important;
+      box-shadow: 0 2px 6px rgba(45, 106, 79, 0.28);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center sm:py-6 sm:px-4 font-sans">
+
+  <!-- 手機優先單欄主容器 -->
+  <div class="w-full max-w-[460px] bg-cream min-h-screen sm:min-h-0 sm:rounded-3xl sm:shadow-xl overflow-hidden flex flex-col relative border border-[#E5DEC9]">
+
+    <!-- 頂部視覺頁首 -->
+    <header class="bg-gradient-to-br from-paddy-dark via-paddy-dark to-paddy text-white px-5 pt-6 pb-7 relative overflow-hidden">
+      <!-- 背景裝飾圓 -->
+      <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-harvest-light opacity-15 pointer-events-none"></div>
+      <div class="absolute -left-10 -bottom-10 w-32 h-32 rounded-full bg-white opacity-10 pointer-events-none"></div>
+
+      <div class="relative z-10">
+        <!-- 活動標籤與模式狀態列 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-harvest/25 text-harvest-light border border-harvest-light/40 tracking-wide">
+            🌾 2027 苑裡鎮農會 × 天后駕稻
+          </span>
+          <span id="modeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25">
+            <span id="modeDot" class="w-2 h-2 rounded-full bg-harvest-light animate-pulse"></span>
+            <span id="modeText">測試模式（免後端即可體驗）</span>
+          </span>
+        </div>
+
+        <!-- 主標題 -->
+        <h1 class="font-serif text-2xl sm:text-[26px] font-black tracking-wide leading-snug text-white">
+          稻田裡的變色龍<br>
+          <span class="text-harvest-light">拍照打卡抽大獎</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-white/85 mt-1.5">
+          上傳你的偽裝小人或尋寶美照，立即領取電子摸彩券！
+        </p>
+      </div>
+    </header>
+
+    <!-- 全域提示訊息列（取代原生 alert） -->
+    <div id="toastBanner" class="hidden mx-4 mt-4 px-4 py-3 rounded-xl text-sm font-medium flex items-start gap-2.5 shadow-sm transition-all">
+      <span id="toastIcon" class="text-base leading-5">⚠️</span>
+      <span id="toastMessage" class="flex-1 leading-5"></span>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 px-5 py-5">
+
+      <!-- ==================== 視圖 A：拍照上傳與打卡表單 ==================== -->
+      <section id="formSection" class="space-y-5">
+
+        <!-- 步驟 1：拍照與前端 Canvas 壓縮 -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#EAE2D0]">
+          <div class="flex items-center justify-between mb-2.5">
+            <label class="text-sm font-bold text-paddy-dark flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-paddy-dark text-white text-xs inline-flex items-center justify-center">1</span>
+              上傳打卡照片 <span class="text-vermilion">*</span>
+            </label>
+            <span class="text-[11px] text-stone-500">自動縮圖省流量</span>
+          </div>
+
+          <!-- 隱藏的檔案輸入框 -->
+          <input type="file" id="photoInput" accept="image/*" class="hidden">
+
+          <!-- 未選取照片時的點擊區域 -->
+          <div id="uploadDropzone" role="button" tabindex="0"
+            class="w-full min-h-[168px] border-2 border-dashed border-paddy/50 bg-paddy-light/40 hover:bg-paddy-light/70 active:scale-[0.99] transition rounded-2xl flex flex-col items-center justify-center p-5 text-center cursor-pointer">
+            <div class="w-14 h-14 rounded-full bg-white shadow-sm flex items-center justify-center text-paddy-dark mb-3">
+              <!-- 相機 SVG 圖示 -->
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <p class="text-base font-bold text-paddy-dark">點擊拍照或從相簿選擇作品</p>
+            <p class="text-xs text-stone-500 mt-1">支援手機原圖，系統將自動壓縮至 300KB 內以利戶外上傳</p>
+          </div>
+
+          <!-- 壓縮處理中狀態 -->
+          <div id="compressingState" class="hidden w-full min-h-[168px] rounded-2xl bg-paddy-light/50 flex flex-col items-center justify-center p-5">
+            <svg class="animate-spin h-8 w-8 text-paddy-dark mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="text-sm font-bold text-paddy-dark">正在最佳化圖片大小...</p>
+          </div>
+
+          <!-- 壓縮完成後的預覽區域 -->
+          <div id="previewContainer" class="hidden space-y-3">
+            <div class="relative rounded-xl overflow-hidden bg-stone-100 border border-stone-200">
+              <img id="photoPreview" src="" alt="壓縮後照片預覽" class="w-full max-h-[260px] object-contain mx-auto">
+              <button type="button" id="reselectPhotoBtn"
+                class="absolute top-2.5 right-2.5 bg-black/70 hover:bg-black/85 text-white text-xs font-bold px-3 py-1.5 rounded-full backdrop-blur-sm flex items-center gap-1 shadow">
+                🔄 重新選擇照片
+              </button>
+            </div>
+            <!-- 即時壓縮統計標籤 -->
+            <div id="compressionStats" class="bg-paddy-light text-paddy-dark text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 border border-paddy/20">
+              <span>⚡</span>
+              <span id="compressionStatsText">原始: -- ➔ 壓縮後: --</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 步驟 2：打卡資料表單 -->
+        <form id="checkinForm" class="bg-white rounded-2xl p-4 shadow-sm border border-[#EAE2D0] space-y-4" novalidate>
+          <div class="text-sm font-bold text-paddy-dark flex items-center gap-1.5 pb-1 border-b border-stone-100">
+            <span class="w-5 h-5 rounded-full bg-paddy-dark text-white text-xs inline-flex items-center justify-center">2</span>
+            填寫抽獎與打卡資訊
+          </div>
+
+          <!-- 遊客暱稱 -->
+          <div>
+            <label for="nickname" class="block text-sm font-bold text-stone-700 mb-1.5">
+              遊客暱稱 <span class="text-vermilion">*</span>
+            </label>
+            <input type="text" id="nickname" name="nickname" maxlength="20" required
+              placeholder="例如：苑裡阿明"
+              class="w-full h-12 px-3.5 rounded-xl border border-stone-300 bg-stone-50/50 focus:bg-white focus:border-paddy-dark focus:ring-2 focus:ring-paddy/20 outline-none text-base transition">
+          </div>
+
+          <!-- 手機末四碼 -->
+          <div>
+            <label for="phoneLast4" class="block text-sm font-bold text-stone-700 mb-1.5">
+              手機末四碼 <span class="text-vermilion">*</span>
+            </label>
+            <input type="text" id="phoneLast4" name="phone_last4" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required
+              placeholder="請輸入 4 位數字（如 8521）"
+              class="w-full h-12 px-3.5 rounded-xl border border-stone-300 bg-stone-50/50 focus:bg-white focus:border-paddy-dark focus:ring-2 focus:ring-paddy/20 outline-none text-base tracking-widest font-bold transition">
+            <p class="text-xs text-stone-500 mt-1">僅供最後一天領獎核對使用，不蒐集完整個資</p>
+          </div>
+
+          <!-- 打卡地點（可點選膠囊按鈕） -->
+          <div>
+            <label class="block text-sm font-bold text-stone-700 mb-2">
+              打卡地點 <span class="text-vermilion">*</span>
+            </label>
+            <div id="locationPills" class="flex flex-wrap gap-2">
+              <button type="button" data-loc="彩繪稻田圖" class="loc-pill px-3.5 py-2.5 rounded-xl border border-stone-300 bg-stone-50 text-stone-700 text-sm font-medium transition active:scale-95">
+                🌾 彩繪稻田圖
+              </button>
+              <button type="button" data-loc="海線媽祖駐駕圖" class="loc-pill px-3.5 py-2.5 rounded-xl border border-stone-300 bg-stone-50 text-stone-700 text-sm font-medium transition active:scale-95">
+                🏮 海線媽祖駐駕圖
+              </button>
+              <button type="button" data-loc="愛情果園農產圖" class="loc-pill px-3.5 py-2.5 rounded-xl border border-stone-300 bg-stone-50 text-stone-700 text-sm font-medium transition active:scale-95">
+                🍅 愛情果園農產圖
+              </button>
+              <button type="button" data-loc="苑裡藺草市集圖" class="loc-pill px-3.5 py-2.5 rounded-xl border border-stone-300 bg-stone-50 text-stone-700 text-sm font-medium transition active:scale-95">
+                👒 苑裡藺草市集圖
+              </button>
+              <button type="button" data-loc="50隻立體小人偶彩蛋" class="loc-pill px-3.5 py-2.5 rounded-xl border border-harvest/60 bg-harvest-soft text-harvest-dark text-sm font-bold transition active:scale-95">
+                🎁 50隻立體小人偶彩蛋
+              </button>
+            </div>
+            <input type="hidden" id="locationTag" name="location_tag" required>
+          </div>
+
+          <!-- 給媽祖的話／來自哪裡 -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="message" class="text-sm font-bold text-stone-700">
+                給媽祖的話／來自哪裡 <span class="text-xs font-normal text-stone-400">(選填)</span>
+              </label>
+              <span id="charCounter" class="text-xs font-medium text-stone-400">0/50</span>
+            </div>
+            <textarea id="message" name="message" rows="2" maxlength="50"
+              placeholder="例如：來自台中，祈求全家平安順利！"
+              class="w-full p-3.5 rounded-xl border border-stone-300 bg-stone-50/50 focus:bg-white focus:border-paddy-dark focus:ring-2 focus:ring-paddy/20 outline-none text-base resize-none transition"></textarea>
+          </div>
+
+          <!-- 今日現場通關密語 -->
+          <div class="bg-harvest-soft/70 p-3.5 rounded-xl border border-harvest-light/60">
+            <label for="dailyPasscode" class="block text-sm font-bold text-harvest-dark mb-1.5">
+              🔑 今日現場通關密語 <span class="text-vermilion">*</span>
+            </label>
+            <input type="text" id="dailyPasscode" name="daily_passcode" required
+              placeholder="請輸入現場看板公告之密語"
+              class="w-full h-12 px-3.5 rounded-xl border border-harvest/40 bg-white focus:border-harvest-dark focus:ring-2 focus:ring-harvest/20 outline-none text-base font-bold transition">
+            <p id="passcodeHint" class="text-xs text-harvest-dark/90 mt-1.5 font-medium">
+              💡 測試模式預設密語：<button type="button" id="quickFillPasscode" class="underline font-bold hover:text-paddy-dark">苑裡好稻</button>（點擊可快速填入）
+            </p>
+          </div>
+
+          <!-- 送出按鈕 -->
+          <button type="submit" id="submitBtn"
+            class="w-full h-14 rounded-2xl bg-gradient-to-r from-paddy-dark to-paddy hover:brightness-105 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-paddy/25 flex items-center justify-center gap-2 transition disabled:opacity-60 disabled:cursor-not-allowed">
+            <span id="submitBtnText">送出打卡・領取電子摸彩券</span>
+            <svg id="submitSpinner" class="hidden animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+          </button>
+        </form>
+      </section>
+
+      <!-- ==================== 視圖 B：電子摸彩券 ==================== -->
+      <section id="ticketSection" class="hidden animate-pop space-y-4">
+
+        <!-- 截圖提醒橫幅 -->
+        <div class="bg-vermilion text-white px-4 py-3 rounded-2xl shadow-md flex items-center gap-2.5">
+          <span class="text-xl">📸</span>
+          <p class="text-xs sm:text-sm font-bold leading-snug">
+            請立即截圖保存此畫面！最後一天抽獎憑截圖與手機末四碼領獎
+          </p>
+        </div>
+
+        <!-- 喜慶直式電子摸彩券卡片 -->
+        <div id="ticketCard" class="rounded-3xl overflow-hidden shadow-xl border-2 border-harvest bg-white relative">
+
+          <!-- 票券上半部（編號與印章） -->
+          <div class="bg-gradient-to-br from-paddy-dark to-paddy text-white px-5 pt-5 pb-6 relative overflow-hidden">
+            <!-- 金色花紋細線 -->
+            <div class="absolute inset-2 border border-harvest-light/35 rounded-2xl pointer-events-none"></div>
+
+            <div class="relative z-10 text-center">
+              <p class="text-[11px] font-bold tracking-[0.2em] text-harvest-light uppercase">
+                2027 苑裡鎮農會 × 天后駕稻
+              </p>
+              <h2 class="font-serif text-lg font-black mt-0.5 text-white">
+                稻田裡的變色龍・電子摸彩券
+              </h2>
+
+              <!-- 摸彩券大編號 -->
+              <div class="mt-3.5 bg-white/10 backdrop-blur-sm rounded-2xl py-3 px-4 border border-harvest-light/40 inline-block min-w-[220px]">
+                <p class="text-[11px] text-harvest-light font-medium tracking-widest mb-0.5">摸彩抽獎編號</p>
+                <p id="ticketNumberDisplay" class="font-mono text-4xl font-black tracking-wider text-harvest-light drop-shadow">
+                  MZ-0001
+                </p>
+              </div>
+            </div>
+
+            <!-- 廟宇朱紅「已核發」印章 -->
+            <div class="temple-stamp absolute right-4 bottom-3 px-2.5 py-1 rounded-md bg-white/90 text-xs font-black tracking-widest select-none pointer-events-none">
+              已核發
+            </div>
+          </div>
+
+          <!-- 票券虛線撕裂區（含左右半圓缺口） -->
+          <div class="relative bg-white py-0.5">
+            <div class="ticket-notch-left"></div>
+            <div class="ticket-notch-right"></div>
+            <div class="border-t-2 border-dashed border-harvest/50 mx-4"></div>
+          </div>
+
+          <!-- 票券下半部（照片縮圖與打卡明細） -->
+          <div class="p-5 bg-gradient-to-b from-white to-harvest-soft/40 space-y-4">
+            <!-- 打卡照片與基本資訊並排 -->
+            <div class="flex gap-3.5 items-center">
+              <div class="w-24 h-24 rounded-2xl overflow-hidden border-2 border-harvest-light/70 bg-stone-100 shrink-0 shadow-sm">
+                <img id="ticketPhotoThumb" src="" alt="打卡作品縮圖" class="w-full h-full object-cover">
+              </div>
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <div>
+                  <span class="text-[11px] text-stone-400 block">遊客暱稱</span>
+                  <span id="ticketNickname" class="text-base font-black text-paddy-dark truncate block">--</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <div>
+                    <span class="text-[11px] text-stone-400 block">手機末四碼</span>
+                    <span id="ticketPhone" class="text-sm font-black text-stone-800 tracking-widest">----</span>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <span class="text-[11px] text-stone-400 block">打卡地點</span>
+                    <span id="ticketLocation" class="inline-block text-xs font-bold text-paddy-dark bg-paddy-light px-2 py-0.5 rounded-md truncate max-w-full">--</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 給媽祖的話（若有填寫才顯示） -->
+            <div id="ticketMessageBox" class="hidden bg-white rounded-xl p-3 border border-harvest-light/50 text-sm text-stone-700">
+              <span class="text-[11px] font-bold text-harvest-dark block mb-0.5">🙏 給媽祖的話／來自哪裡</span>
+              <p id="ticketMessageText" class="leading-relaxed"></p>
+            </div>
+
+            <!-- 上傳時間與核對說明 -->
+            <div class="flex items-center justify-between text-[11px] text-stone-500 pt-2 border-t border-stone-200/70">
+              <span>上傳時間：<strong id="ticketTimestamp" class="text-stone-700">--</strong></span>
+              <span class="text-paddy-dark font-bold">✓ 符合抽獎資格</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 票券操作按鈕 -->
+        <div class="grid grid-cols-1 gap-3 pt-1">
+          <button type="button" id="downloadTicketBtn"
+            class="w-full h-13 py-3.5 rounded-2xl bg-harvest hover:bg-harvest-dark active:scale-[0.99] text-white font-bold text-base shadow-md flex items-center justify-center gap-2 transition">
+            <span>⬇️</span>
+            <span>下載摸彩券圖片 (PNG)</span>
+          </button>
+
+          <button type="button" id="resetFlowBtn"
+            class="w-full h-12 rounded-2xl bg-white hover:bg-stone-50 active:scale-[0.99] text-paddy-dark border-2 border-paddy-dark/30 font-bold text-sm flex items-center justify-center gap-1.5 transition">
+            <span>🔄</span>
+            <span>再測試上傳一張</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== 底部可收合開發者 / GAS 連線設定面板 ==================== -->
+    <footer class="px-5 pb-6 pt-2">
+      <details id="devPanel" class="bg-stone-100/90 rounded-2xl border border-stone-200 text-xs text-stone-600 overflow-hidden">
+        <summary class="px-4 py-3 font-bold text-stone-700 cursor-pointer select-none flex items-center justify-between hover:bg-stone-200/50 transition">
+          <span>🛠️ 開發者設定 / Google Apps Script 連線面板</span>
+          <span class="text-[11px] text-stone-400">點擊展開</span>
+        </summary>
+
+        <div class="px-4 pb-4 pt-2 space-y-3 border-t border-stone-200">
+          <!-- GAS Web App URL 設定 -->
+          <div>
+            <label for="gasUrlInput" class="block font-bold text-stone-700 mb-1">
+              GAS Web App 網址（留空即為測試模式）
+            </label>
+            <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs focus:border-paddy-dark outline-none">
+            <div class="flex gap-2 mt-2">
+              <button type="button" id="saveGasUrlBtn"
+                class="flex-1 py-2 rounded-lg bg-paddy-dark text-white font-bold hover:brightness-110 transition">
+                儲存並套用
+              </button>
+              <button type="button" id="clearGasUrlBtn"
+                class="px-3 py-2 rounded-lg bg-stone-200 text-stone-700 font-bold hover:bg-stone-300 transition">
+                切回測試模式
+              </button>
+            </div>
+          </div>
+
+          <!-- 重設本機測試編號 -->
+          <div class="flex items-center justify-between pt-2 border-t border-stone-200">
+            <div>
+              <span class="font-bold text-stone-700 block">本機測試流水號</span>
+              <span id="localSeqDisplay" class="text-[11px] text-stone-500">目前計數：0</span>
+            </div>
+            <button type="button" id="resetSeqBtn"
+              class="px-3 py-1.5 rounded-lg border border-vermilion/40 text-vermilion font-bold hover:bg-vermilion/10 transition">
+              歸零重設
+            </button>
+          </div>
+
+          <!-- 最近一次送出的 JSON Payload 預覽 -->
+          <div class="pt-2 border-t border-stone-200">
+            <span class="font-bold text-stone-700 block mb-1">最近一次送出的 JSON Payload（Base64 已截斷）</span>
+            <pre id="payloadPreview" class="bg-stone-800 text-emerald-300 p-3 rounded-xl overflow-x-auto text-[11px] leading-relaxed font-mono max-h-48">尚無送出紀錄</pre>
+          </div>
+        </div>
+      </details>
+    </footer>
+
+  </div>
+
+  <!-- 離屏 Canvas（用於圖片壓縮與 PNG 摸彩券繪製） -->
+  <canvas id="compressCanvas" class="hidden"></canvas>
+  <canvas id="ticketExportCanvas" class="hidden"></canvas>
+
+  <script>
+    /**
+     * =========================================================================
+     * 2027 苑裡天后駕稻《稻田裡的變色龍》前端互動原型邏輯
+     * 包含：HTML5 Canvas 圖片壓縮、表單驗證、Mock/GAS 雙模式送出、PNG 摸彩券匯出
+     * =========================================================================
+     */
+
+    // --- 狀態變數 ---
+    const STORAGE_KEY_GAS_URL = 'mazu_2027_gas_url';
+    const STORAGE_KEY_SEQ = 'mazu_2027_ticket_seq';
+    const MOCK_PASSCODE = '苑裡好稻';
+    const MAX_IMAGE_DIM = 1000;   // 壓縮最大邊長 (px)
+    const JPEG_QUALITY = 0.72;    // JPEG 壓縮品質
+
+    let compressedBase64 = '';    // 儲存壓縮後的 DataURL (data:image/jpeg;base64,...)
+    let currentTicketData = null; // 儲存目前顯示的摸彩券資料（供 PNG 下載使用）
+
+    // --- DOM 元素參照 ---
+    const els = {
+      modeBadge: document.getElementById('modeBadge'),
+      modeDot: document.getElementById('modeDot'),
+      modeText: document.getElementById('modeText'),
+      toastBanner: document.getElementById('toastBanner'),
+      toastIcon: document.getElementById('toastIcon'),
+      toastMessage: document.getElementById('toastMessage'),
+
+      formSection: document.getElementById('formSection'),
+      ticketSection: document.getElementById('ticketSection'),
+
+      photoInput: document.getElementById('photoInput'),
+      uploadDropzone: document.getElementById('uploadDropzone'),
+      compressingState: document.getElementById('compressingState'),
+      previewContainer: document.getElementById('previewContainer'),
+      photoPreview: document.getElementById('photoPreview'),
+      reselectPhotoBtn: document.getElementById('reselectPhotoBtn'),
+      compressionStatsText: document.getElementById('compressionStatsText'),
+
+      checkinForm: document.getElementById('checkinForm'),
+      nickname: document.getElementById('nickname'),
+      phoneLast4: document.getElementById('phoneLast4'),
+      locationPills: document.querySelectorAll('.loc-pill'),
+      locationTag: document.getElementById('locationTag'),
+      message: document.getElementById('message'),
+      charCounter: document.getElementById('charCounter'),
+      dailyPasscode: document.getElementById('dailyPasscode'),
+      passcodeHint: document.getElementById('passcodeHint'),
+      quickFillPasscode: document.getElementById('quickFillPasscode'),
+      submitBtn: document.getElementById('submitBtn'),
+      submitBtnText: document.getElementById('submitBtnText'),
+      submitSpinner: document.getElementById('submitSpinner'),
+
+      ticketNumberDisplay: document.getElementById('ticketNumberDisplay'),
+      ticketPhotoThumb: document.getElementById('ticketPhotoThumb'),
+      ticketNickname: document.getElementById('ticketNickname'),
+      ticketPhone: document.getElementById('ticketPhone'),
+      ticketLocation: document.getElementById('ticketLocation'),
+      ticketMessageBox: document.getElementById('ticketMessageBox'),
+      ticketMessageText: document.getElementById('ticketMessageText'),
+      ticketTimestamp: document.getElementById('ticketTimestamp'),
+      downloadTicketBtn: document.getElementById('downloadTicketBtn'),
+      resetFlowBtn: document.getElementById('resetFlowBtn'),
+
+      gasUrlInput: document.getElementById('gasUrlInput'),
+      saveGasUrlBtn: document.getElementById('saveGasUrlBtn'),
+      clearGasUrlBtn: document.getElementById('clearGasUrlBtn'),
+      localSeqDisplay: document.getElementById('localSeqDisplay'),
+      resetSeqBtn: document.getElementById('resetSeqBtn'),
+      payloadPreview: document.getElementById('payloadPreview'),
+
+      compressCanvas: document.getElementById('compressCanvas'),
+      ticketExportCanvas: document.getElementById('ticketExportCanvas')
+    };
+
+    // --- 初始化 ---
+    function init() {
+      const savedUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || '';
+      els.gasUrlInput.value = savedUrl;
+      updateModeUI();
+      updateLocalSeqDisplay();
+      bindEvents();
+    }
+
+    // --- 工具函式：顯示頁面頂部訊息列（取代原生 alert） ---
+    let toastTimer = null;
+    function showToast(msg, type = 'error') {
+      clearTimeout(toastTimer);
+      els.toastBanner.classList.remove(
+        'hidden', 'bg-red-50', 'text-vermilion', 'border', 'border-red-200',
+        'bg-paddy-light', 'text-paddy-dark', 'border-paddy/30'
+      );
+
+      if (type === 'success') {
+        els.toastIcon.textContent = '✅';
+        els.toastBanner.classList.add('bg-paddy-light', 'text-paddy-dark', 'border', 'border-paddy/30');
+      } else {
+        els.toastIcon.textContent = '⚠️';
+        els.toastBanner.classList.add('bg-red-50', 'text-vermilion', 'border', 'border-red-200');
+      }
+      els.toastMessage.textContent = msg;
+      els.toastBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      toastTimer = setTimeout(() => {
+        els.toastBanner.classList.add('hidden');
+      }, 4500);
+    }
+
+    function hideToast() {
+      els.toastBanner.classList.add('hidden');
+    }
+
+    // --- 工具函式：取得目前 GAS URL 與模式更新 ---
+    function getGasUrl() {
+      return (localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
+    }
+
+    function updateModeUI() {
+      const hasGas = Boolean(getGasUrl());
+      if (hasGas) {
+        els.modeText.textContent = '正式 GAS 連線模式';
+        els.modeDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        els.passcodeHint.classList.add('hidden');
+      } else {
+        els.modeText.textContent = '測試模式（免後端即可體驗）';
+        els.modeDot.className = 'w-2 h-2 rounded-full bg-harvest-light animate-pulse';
+        els.passcodeHint.classList.remove('hidden');
+      }
+    }
+
+    function updateLocalSeqDisplay() {
+      const seq = parseInt(localStorage.getItem(STORAGE_KEY_SEQ) || '0', 10);
+      els.localSeqDisplay.textContent = `目前計數：${seq}（下一張為 MZ-${String(seq + 1).padStart(4, '0')}）`;
+    }
+
+    // --- 工具函式：格式化檔案大小 ---
+    function formatBytes(bytes) {
+      if (bytes >= 1024 * 1024) {
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      }
+      return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+
+    // --- 工具函式：格式化當前時間 ---
+    function getFormattedTimestamp() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
+    // --- 核心功能 1：HTML5 Canvas 前端等比例縮圖與 JPEG 壓縮 ---
+    function handlePhotoSelected(file) {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('請選擇圖片檔案（JPG、PNG、HEIC 等）。');
+        return;
+      }
+
+      hideToast();
+      els.uploadDropzone.classList.add('hidden');
+      els.previewContainer.classList.add('hidden');
+      els.compressingState.classList.remove('hidden');
+
+      const originalSize = file.size;
+      const reader = new FileReader();
+
+      reader.onerror = () => {
+        els.compressingState.classList.add('hidden');
+        els.uploadDropzone.classList.remove('hidden');
+        showToast('讀取圖片失敗，請重新選擇照片。');
+      };
+
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onerror = () => {
+          els.compressingState.classList.add('hidden');
+          els.uploadDropzone.classList.remove('hidden');
+          showToast('無法解析此圖片格式，請換一張照片試試。');
+        };
+
+        img.onload = () => {
+          try {
+            // 計算等比例縮放後的寬高（最大邊長不超過 1000px）
+            let targetW = img.width;
+            let targetH = img.height;
+            if (targetW > MAX_IMAGE_DIM || targetH > MAX_IMAGE_DIM) {
+              if (targetW >= targetH) {
+                targetH = Math.round((targetH * MAX_IMAGE_DIM) / targetW);
+                targetW = MAX_IMAGE_DIM;
+              } else {
+                targetW = Math.round((targetW * MAX_IMAGE_DIM) / targetH);
+                targetH = MAX_IMAGE_DIM;
+              }
+            }
+
+            const canvas = els.compressCanvas;
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext('2d');
+            // 填白底避免 PNG 透明背景轉 JPEG 變黑底
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, targetW, targetH);
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+
+            // 匯出壓縮後的 JPEG DataURL
+            compressedBase64 = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+
+            // 估算壓縮後的位元組數（Base64 內容長度約為原始位元組的 4/3）
+            const base64Body = compressedBase64.split(',')[1] || '';
+            const compressedBytes = Math.round((base64Body.length * 3) / 4);
+            const savedPercent = originalSize > compressedBytes
+              ? Math.round(((originalSize - compressedBytes) / originalSize) * 100)
+              : 0;
+
+            // 更新預覽與壓縮統計
+            els.photoPreview.src = compressedBase64;
+            els.compressionStatsText.textContent =
+              `原始: ${formatBytes(originalSize)} ➔ 壓縮後: ${formatBytes(compressedBytes)}（省下 ${savedPercent}% 流量）`;
+
+            els.compressingState.classList.add('hidden');
+            els.previewContainer.classList.remove('hidden');
+          } catch (err) {
+            els.compressingState.classList.add('hidden');
+            els.uploadDropzone.classList.remove('hidden');
+            showToast('圖片壓縮發生錯誤，請再試一次。');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // --- 核心功能 2：表單驗證與送出（支援 Mock 與真實 GAS API） ---
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      hideToast();
+
+      // 1. 驗證照片
+      if (!compressedBase64) {
+        showToast('請先拍照或選擇一張打卡作品照片！');
+        els.uploadDropzone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
+      // 2. 驗證暱稱
+      const nickname = els.nickname.value.trim();
+      if (!nickname) {
+        showToast('請填寫您的「遊客暱稱」。');
+        els.nickname.focus();
+        return;
+      }
+
+      // 3. 嚴格驗證手機末四碼（必須為 4 位數字）
+      const phoneLast4 = els.phoneLast4.value.trim();
+      if (!/^\d{4}$/.test(phoneLast4)) {
+        showToast('「手機末四碼」請輸入剛好 4 位阿拉伯數字（例如 8521）。');
+        els.phoneLast4.focus();
+        return;
+      }
+
+      // 4. 驗證打卡地點
+      const locationTag = els.locationTag.value.trim();
+      if (!locationTag) {
+        showToast('請點選您的「打卡地點」。');
+        return;
+      }
+
+      // 5. 驗證通關密語
+      const dailyPasscode = els.dailyPasscode.value.trim();
+      if (!dailyPasscode) {
+        showToast('請輸入「今日現場通關密語」。');
+        els.dailyPasscode.focus();
+        return;
+      }
+
+      const message = els.message.value.trim();
+      const timestamp = getFormattedTimestamp();
+
+      // 組合對齊 Google Sheets Submissions 結構的 Payload
+      const payload = {
+        action: 'uploadPhoto',
+        nickname: nickname,
+        phone_last4: phoneLast4,
+        location_tag: locationTag,
+        message: message,
+        daily_passcode: dailyPasscode,
+        image_base64: compressedBase64,
+        timestamp: timestamp
+      };
+
+      // 更新開發者面板的 Payload 預覽（截斷 Base64 以利閱讀）
+      const debugPayload = {
+        ...payload,
+        image_base64: `${compressedBase64.slice(0, 60)}... [已截斷，總長度 ${compressedBase64.length} 字元]`
+      };
+      els.payloadPreview.textContent = JSON.stringify(debugPayload, null, 2);
+
+      // 切換為送出載入狀態
+      setSubmittingState(true);
+
+      const gasUrl = getGasUrl();
+
+      try {
+        let ticketNo = '';
+
+        if (!gasUrl) {
+          // === 測試模式 (Mock Mode) ===
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+
+          if (dailyPasscode !== MOCK_PASSCODE) {
+            setSubmittingState(false);
+            showToast(`通關密語錯誤！測試模式請輸入「${MOCK_PASSCODE}」。`);
+            els.dailyPasscode.focus();
+            return;
+          }
+
+          // 從 localStorage 遞增流水號
+          const nextSeq = parseInt(localStorage.getItem(STORAGE_KEY_SEQ) || '0', 10) + 1;
+          localStorage.setItem(STORAGE_KEY_SEQ, String(nextSeq));
+          updateLocalSeqDisplay();
+          ticketNo = `MZ-${String(nextSeq).padStart(4, '0')}`;
+        } else {
+          // === 正式 GAS 連線模式 ===
+          // 關鍵：使用 text/plain;charset=utf-8 避開 GAS CORS 預檢 (preflight) 報錯
+          const response = await fetch(gasUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8'
+            },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            throw new Error(`伺服器回應異常 (HTTP ${response.status})`);
+          }
+
+          const result = await response.json();
+          if (result.status !== 'success' || !result.ticket_no) {
+            throw new Error(result.message || '打卡驗證失敗，請確認通關密語是否正確。');
+          }
+          ticketNo = result.ticket_no;
+        }
+
+        // 成功取得摸彩券編號，顯示電子摸彩券
+        currentTicketData = {
+          ticket_no: ticketNo,
+          nickname,
+          phone_last4: phoneLast4,
+          location_tag: locationTag,
+          message,
+          timestamp,
+          image_base64: compressedBase64
+        };
+        renderTicketView(currentTicketData);
+
+      } catch (err) {
+        showToast(`送出失敗：${err.message || '請檢查網路連線或 GAS 網址設定'}`);
+      } finally {
+        setSubmittingState(false);
+      }
+    }
+
+    function setSubmittingState(isLoading) {
+      els.submitBtn.disabled = isLoading;
+      els.submitBtnText.textContent = isLoading ? '照片上傳與核發中...' : '送出打卡・領取電子摸彩券';
+      els.submitSpinner.classList.toggle('hidden', !isLoading);
+    }
+
+    // --- 核心功能 3：渲染電子摸彩券畫面 ---
+    function renderTicketView(data) {
+      els.ticketNumberDisplay.textContent = data.ticket_no;
+      els.ticketPhotoThumb.src = data.image_base64;
+      els.ticketNickname.textContent = data.nickname;
+      els.ticketPhone.textContent = data.phone_last4;
+      els.ticketLocation.textContent = data.location_tag;
+      els.ticketTimestamp.textContent = data.timestamp;
+
+      if (data.message) {
+        els.ticketMessageText.textContent = data.message;
+        els.ticketMessageBox.classList.remove('hidden');
+      } else {
+        els.ticketMessageBox.classList.add('hidden');
+      }
+
+      els.formSection.classList.add('hidden');
+      els.ticketSection.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- 核心功能 4：離屏 Canvas 繪製並下載高畫質 PNG 電子摸彩券 ---
+    function downloadTicketAsPNG() {
+      if (!currentTicketData) return;
+
+      const data = currentTicketData;
+      const canvas = els.ticketExportCanvas;
+      const W = 720;
+      const hasMsg = Boolean(data.message);
+      const H = hasMsg ? 980 : 860;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const photoImg = new Image();
+      photoImg.onload = () => {
+        // 1. 整體米紙暖白底
+        ctx.fillStyle = '#FAF6EE';
+        ctx.fillRect(0, 0, W, H);
+
+        // 2. 票券外框陰影與白底
+        const pad = 36;
+        const cardX = pad;
+        const cardY = pad;
+        const cardW = W - pad * 2;
+        const cardH = H - pad * 2;
+
+        ctx.save();
+        drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 32);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#D4A017';
+        ctx.stroke();
+        ctx.clip();
+
+        // 3. 票券上半部（稻田綠漸層）
+        const headerH = 290;
+        const grad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + headerH);
+        grad.addColorStop(0, '#2D6A4F');
+        grad.addColorStop(1, '#40916C');
+        ctx.fillStyle = grad;
+        ctx.fillRect(cardX, cardY, cardW, headerH);
+
+        // 金色內框線
+        drawRoundedRect(ctx, cardX + 18, cardY + 18, cardW - 36, headerH - 36, 20);
+        ctx.strokeStyle = 'rgba(233, 196, 106, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 標題文字
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#E9C46A';
+        ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
+        ctx.fillText('2027 苑裡鎮農會 × 天后駕稻', W / 2, cardY + 66);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 30px "Noto Serif TC", serif';
+        ctx.fillText('稻田裡的變色龍・電子摸彩券', W / 2, cardY + 114);
+
+        // 編號底框
+        drawRoundedRect(ctx, W / 2 - 190, cardY + 140, 380, 114, 20);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(233, 196, 106, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#E9C46A';
+        ctx.font = 'bold 18px "Noto Sans TC", sans-serif';
+        ctx.fillText('摸彩抽獎編號', W / 2, cardY + 174);
+
+        ctx.fillStyle = '#E9C46A';
+        ctx.font = '900 62px monospace';
+        ctx.fillText(data.ticket_no, W / 2, cardY + 236);
+
+        // 朱紅「已核發」印章
+        ctx.save();
+        ctx.translate(cardX + cardW - 86, cardY + headerH - 52);
+        ctx.rotate(-0.24);
+        drawRoundedRect(ctx, -56, -24, 112, 48, 8);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#C0392B';
+        ctx.stroke();
+        ctx.fillStyle = '#C0392B';
+        ctx.font = '900 22px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('已核發', 0, 8);
+        ctx.restore();
+
+        // 4. 虛線分隔線
+        const splitY = cardY + headerH;
+        ctx.beginPath();
+        ctx.setLineDash([12, 8]);
+        ctx.moveTo(cardX + 24, splitY + 16);
+        ctx.lineTo(cardX + cardW - 24, splitY + 16);
+        ctx.strokeStyle = 'rgba(212, 160, 23, 0.6)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 5. 下半部照片縮圖與資訊
+        const bodyY = splitY + 52;
+        const thumbSize = 210;
+        const thumbX = cardX + 36;
+
+        // 繪製圓角裁切縮圖（center cover）
+        ctx.save();
+        drawRoundedRect(ctx, thumbX, bodyY, thumbSize, thumbSize, 20);
+        ctx.clip();
+        const scale = Math.max(thumbSize / photoImg.width, thumbSize / photoImg.height);
+        const drawW = photoImg.width * scale;
+        const drawH = photoImg.height * scale;
+        ctx.drawImage(
+          photoImg,
+          thumbX + (thumbSize - drawW) / 2,
+          bodyY + (thumbSize - drawH) / 2,
+          drawW,
+          drawH
+        );
+        ctx.restore();
+
+        // 縮圖金框
+        drawRoundedRect(ctx, thumbX, bodyY, thumbSize, thumbSize, 20);
+        ctx.strokeStyle = '#E9C46A';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // 右側文字欄位
+        const infoX = thumbX + thumbSize + 28;
+        ctx.textAlign = 'left';
+
+        ctx.fillStyle = '#888888';
+        ctx.font = 'bold 18px "Noto Sans TC", sans-serif';
+        ctx.fillText('遊客暱稱', infoX, bodyY + 26);
+
+        ctx.fillStyle = '#2D6A4F';
+        ctx.font = '900 30px "Noto Sans TC", sans-serif';
+        ctx.fillText(data.nickname, infoX, bodyY + 64);
+
+        ctx.fillStyle = '#888888';
+        ctx.font = 'bold 18px "Noto Sans TC", sans-serif';
+        ctx.fillText('手機末四碼', infoX, bodyY + 112);
+
+        ctx.fillStyle = '#1F2924';
+        ctx.font = '900 28px monospace';
+        ctx.fillText(data.phone_last4, infoX, bodyY + 148);
+
+        ctx.fillStyle = '#888888';
+        ctx.font = 'bold 18px "Noto Sans TC", sans-serif';
+        ctx.fillText('打卡地點', infoX, bodyY + 188);
+
+        ctx.fillStyle = '#2D6A4F';
+        ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
+        ctx.fillText(data.location_tag, infoX, bodyY + 218);
+
+        // 6. 給媽祖的話（選填）
+        let footerY = bodyY + thumbSize + 44;
+        if (hasMsg) {
+          drawRoundedRect(ctx, cardX + 36, footerY, cardW - 72, 110, 16);
+          ctx.fillStyle = '#FDF6E2';
+          ctx.fill();
+          ctx.strokeStyle = '#E9C46A';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#B8860B';
+          ctx.font = 'bold 18px "Noto Sans TC", sans-serif';
+          ctx.fillText('🙏 給媽祖的話／來自哪裡', cardX + 56, footerY + 34);
+
+          ctx.fillStyle = '#333333';
+          ctx.font = '500 22px "Noto Sans TC", sans-serif';
+          drawWrappedText(ctx, data.message, cardX + 56, footerY + 68, cardW - 112, 30);
+          footerY += 136;
+        }
+
+        // 7. 底部提醒與時間戳
+        drawRoundedRect(ctx, cardX + 36, footerY, cardW - 72, 72, 14);
+        ctx.fillStyle = '#C0392B';
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
+        ctx.fillText('📸 最後一天抽獎請憑此圖與手機末四碼領獎', W / 2, footerY + 44);
+
+        ctx.fillStyle = '#777777';
+        ctx.textAlign = 'left';
+        ctx.font = '500 18px "Noto Sans TC", sans-serif';
+        ctx.fillText(`上傳時間：${data.timestamp}`, cardX + 36, cardY + cardH - 32);
+
+        ctx.fillStyle = '#2D6A4F';
+        ctx.textAlign = 'right';
+        ctx.font = 'bold 18px "Noto Sans TC", sans-serif';
+        ctx.fillText('✓ 符合抽獎資格', cardX + cardW - 36, cardY + cardH - 32);
+
+        ctx.restore();
+
+        // 8. 繪製票券左右半圓缺口
+        ctx.fillStyle = '#FAF6EE';
+        ctx.beginPath();
+        ctx.arc(cardX, cardY + 290 + 16, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cardX + cardW, cardY + 290 + 16, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 觸發下載 PNG
+        const link = document.createElement('a');
+        link.download = `天后駕稻摸彩券_${data.ticket_no}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('摸彩券圖片已下載！', 'success');
+      };
+      photoImg.src = data.image_base64;
+    }
+
+    // Canvas 圓角矩形輔助函式
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    // Canvas 自動換行輔助函式（支援中文）
+    function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight) {
+      let line = '';
+      let currentY = y;
+      for (let i = 0; i < text.length; i++) {
+        const testLine = line + text[i];
+        if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+          ctx.fillText(line, x, currentY);
+          line = text[i];
+          currentY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line, x, currentY);
+    }
+
+    // --- 重設流程（再測試上傳一張） ---
+    function resetFlow() {
+      hideToast();
+      compressedBase64 = '';
+      currentTicketData = null;
+      els.photoInput.value = '';
+      els.checkinForm.reset();
+      els.locationTag.value = '';
+      els.charCounter.textContent = '0/50';
+      els.locationPills.forEach((btn) => btn.classList.remove('loc-pill-active'));
+
+      els.previewContainer.classList.add('hidden');
+      els.uploadDropzone.classList.remove('hidden');
+
+      els.ticketSection.classList.add('hidden');
+      els.formSection.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- 綁定所有互動事件 ---
+    function bindEvents() {
+      // 拍照／選圖觸發
+      els.uploadDropzone.addEventListener('click', () => els.photoInput.click());
+      els.uploadDropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          els.photoInput.click();
+        }
+      });
+      els.reselectPhotoBtn.addEventListener('click', () => els.photoInput.click());
+      els.photoInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handlePhotoSelected(e.target.files[0]);
+        }
+      });
+
+      // 手機末四碼僅允許輸入數字
+      els.phoneLast4.addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+      });
+
+      // 打卡地點膠囊單選
+      els.locationPills.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          els.locationPills.forEach((b) => b.classList.remove('loc-pill-active'));
+          btn.classList.add('loc-pill-active');
+          els.locationTag.value = btn.dataset.loc;
+        });
+      });
+
+      // 留言字數即時計算
+      els.message.addEventListener('input', () => {
+        const len = els.message.value.length;
+        els.charCounter.textContent = `${len}/50`;
+      });
+
+      // 測試模式一鍵填入密語
+      els.quickFillPasscode.addEventListener('click', () => {
+        els.dailyPasscode.value = MOCK_PASSCODE;
+        els.dailyPasscode.focus();
+      });
+
+      // 表單送出
+      els.checkinForm.addEventListener('submit', handleFormSubmit);
+
+      // 摸彩券頁面按鈕
+      els.downloadTicketBtn.addEventListener('click', downloadTicketAsPNG);
+      els.resetFlowBtn.addEventListener('click', resetFlow);
+
+      // 開發者面板：儲存與清除 GAS URL
+      els.saveGasUrlBtn.addEventListener('click', () => {
+        const url = els.gasUrlInput.value.trim();
+        if (url && !url.startsWith('https://script.google.com/')) {
+          showToast('請輸入正確的 Google Apps Script 網址（須以 https://script.google.com/ 開頭）。');
+          return;
+        }
+        localStorage.setItem(STORAGE_KEY_GAS_URL, url);
+        updateModeUI();
+        showToast(url ? '已切換為「正式 GAS 連線模式」' : '已切換為「測試模式」', 'success');
+      });
+
+      els.clearGasUrlBtn.addEventListener('click', () => {
+        els.gasUrlInput.value = '';
+        localStorage.removeItem(STORAGE_KEY_GAS_URL);
+        updateModeUI();
+        showToast('已切回「測試模式（免後端即可體驗）」', 'success');
+      });
+
+      // 開發者面板：歸零本機測試流水號
+      els.resetSeqBtn.addEventListener('click', () => {
+        localStorage.setItem(STORAGE_KEY_SEQ, '0');
+        updateLocalSeqDisplay();
+        showToast('本機測試流水號已歸零，下一張將從 MZ-0001 開始。', 'success');
+      });
+    }
+
+    // 啟動初始化
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
